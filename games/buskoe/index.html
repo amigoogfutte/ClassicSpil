@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="da"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#3b3f8f">
+<title>Bus Kø</title>
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../../icons/icon-180.png">
+<meta name="claude:search" content="Et parkeringspuslespil til mobil og tablet. Tryk på biler og busser med pile, så de kører ud af trængslen og parkerer, hvorefter passagerer i samme farve stiger på. Farverige tegneseriebiler på lilla-grå bane med en kø af små figurer øverst. Ligner bus-jam og car-parking puzzle spil.">
+<style>
+html,body{margin:0;height:100%;background:#3b3f8f;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font-family:-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;color:#fff}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#top{position:fixed;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;display:flex;align-items:center;gap:8px;z-index:2;background:#3b3f8f}
+#lvl{font-weight:800;font-size:20px}
+#home{color:#fff;text-decoration:none;font-size:34px;font-weight:700;line-height:1;width:36px;height:44px;display:flex;align-items:center}
+#pax{margin-left:auto;margin-right:auto;font-weight:700;font-size:16px;background:rgba(255,255,255,.15);padding:6px 12px;border-radius:20px}
+button{font:inherit;font-weight:800;border:0;border-radius:14px;min-height:44px;padding:0 14px;color:#fff;background:#5b63d3;box-shadow:0 3px 0 #2a2e6e;cursor:pointer}
+button:active{transform:translateY(2px);box-shadow:0 1px 0 #2a2e6e}
+button:disabled{opacity:.4}
+#plus{background:#2ecc71;box-shadow:0 3px 0 #1a8a4a}
+canvas{position:fixed;left:0;display:block}
+#ov{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(20,22,60,.6);z-index:5}
+#ov div{background:#fff;color:#2b2f55;border-radius:24px;padding:26px 28px;text-align:center;max-width:300px;box-shadow:0 10px 40px rgba(0,0,0,.4)}
+#ov h2{margin:0 0 6px;font-size:30px}
+#ov p{margin:0 0 18px;font-size:16px}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 24px);transform:translateX(-50%);background:rgba(20,22,60,.9);padding:10px 16px;border-radius:14px;font-weight:700;opacity:0;transition:opacity .25s;pointer-events:none;z-index:4;white-space:nowrap}
+</style></head><body>
+<div id="top"><a id="home" href="../../" aria-label="Tilbage til Spil">‹</a><span id="lvl">Bane 1</span><span id="pax">👥 0</span><button id="plus" aria-label="Ekstra parkeringsplads">+ Plads</button><button id="rs" aria-label="Start banen forfra">↻</button></div>
+<canvas id="c"></canvas>
+<div id="ov"><div><h2 id="ovt"></h2><p id="ovp"></p><button id="ovb"></button></div></div>
+<div id="toast"></div>
+<script>
+{
+const LW=400,LH=790,COLS=8,ROWS=10,CELL=46,BX=(LW-COLS*CELL)/2,BY=300,SPY=236,NSP=6;
+const PAL=['#ffc61a','#ff4d5e','#3d8bff','#2ecc71','#a45bff','#ff8a1f','#ff6fcf','#19c9c9'];
+const CAP={2:4,3:6,4:10};
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+const $=id=>document.getElementById(id);
+let scale=1,offX=0,offY=0,dpr=1;
+let level=1,vehicles=[],grid=[],spots=[],queue=[],flyers=[],queueOff=0,launchT=0,state='play',unlocks=1,shakeT=0,pulseT=0,lastPax=-1;
+try{level=parseInt(localStorage.getItem('buskoe_level'))||1}catch(e){}
+
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function shade(h,f){const n=parseInt(h.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const t=f<0?0:255,p=Math.abs(f);r=Math.round((t-r)*p+r);g=Math.round((t-g)*p+g);b=Math.round((t-b)*p+b);return`rgb(${r},${g},${b})`}
+function rr(x,y,w,h,r){r=Math.min(r,w/2,h/2);ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+const ease=t=>t<.5?2*t*t:1-((-2*t+2)**2)/2;
+const sx=i=>LW/2+(i-2.5)*62;
+
+let AC=null;
+function snd(f,d,type,v){try{if(!AC)return;const o=AC.createOscillator(),g=AC.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,AC.currentTime);g.gain.setValueAtTime(v||.06,AC.currentTime);g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+function buzz(ms){try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
+function toast(t){const el=$('toast');el.textContent=t;el.style.opacity=1;clearTimeout(toast.h);toast.h=setTimeout(()=>el.style.opacity=0,1600)}
+
+function cellsOf(v){const c=[];for(let k=0;k<v.len;k++)c.push(v.h?[v.x+k,v.y]:[v.x,v.y+k]);return c}
+function tryGen(rng,target){
+  const g=Array.from({length:ROWS},()=>Array(COLS).fill(-1)),added=[];
+  for(let a=0;a<5000&&added.length<target;a++){
+    const h=rng()<.5,r=rng(),len=r<.55?2:r<.88?3:4,dir=rng()<.5?1:-1;
+    const x=Math.floor(rng()*(COLS-(h?len-1:0))),y=Math.floor(rng()*(ROWS-(h?0:len-1)));
+    const v={x,y,h,len,dir},cs=cellsOf(v);
+    if(cs.some(([cx,cy])=>g[cy][cx]>=0))continue;
+    let [px,py]=dir>0?cs[len-1]:cs[0],ok=true;
+    for(;;){if(h)px+=dir;else py+=dir;if(px<0||py<0||px>=COLS||py>=ROWS)break;if(g[py][px]>=0){ok=false;break}}
+    if(!ok)continue;
+    cs.forEach(([cx,cy])=>g[cy][cx]=added.length);added.push(v);
+  }
+  return added;
+}
+function buildLevel(lv){
+  const rng=mulberry32(lv*7919+3);
+  const nC=Math.min(3+Math.floor((lv-1)/2),8),target=Math.min(9+lv*2,34);
+  let best=[];
+  for(let t=0;t<25;t++){const r=tryGen(rng,target);if(r.length>best.length)best=r;if(r.length>=target)break}
+  const cols=PAL.map((c,i)=>i).sort(()=>rng()-.5).slice(0,nC);
+  const order=best.slice().reverse();
+  order.forEach((v,i)=>{v.color=PAL[i<nC?cols[i]:cols[Math.floor(rng()*nC)]];v.cap=CAP[v.len]});
+  queue=[];
+  for(let k=0;k<order.length;k+=2){
+    const grp=[];for(const v of order.slice(k,k+2))for(let n=0;n<v.cap;n++)grp.push(v.color);
+    for(let i=grp.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[grp[i],grp[j]]=[grp[j],grp[i]]}
+    queue.push(...grp);
+  }
+  vehicles=best.map((v,i)=>Object.assign(v,{id:i,state:'board',filled:0,reserved:0,spot:-1,anim:null}));
+  grid=Array.from({length:ROWS},()=>Array(COLS).fill(-1));
+  vehicles.forEach(v=>cellsOf(v).forEach(([cx,cy])=>grid[cy][cx]=v.id));
+  spots=Array.from({length:NSP},(_,i)=>({v:null,locked:i>=4}));
+  flyers=[];queueOff=0;launchT=.6;state='play';unlocks=1;
+  $('lvl').textContent='Bane '+lv;$('ov').style.display='none';updPlus();
+  if(lv===1)setTimeout(()=>toast('Tryk på en bil, der har fri vej'),400);
+}
+function updPlus(){$('plus').disabled=!(unlocks>0&&spots.some(s=>s.locked))}
+
+function geom(v){
+  return{cx:BX+(v.x+(v.h?v.len:1)/2)*CELL,cy:BY+(v.y+(v.h?1:v.len)/2)*CELL,
+    ang:v.h?(v.dir>0?0:Math.PI):(v.dir>0?Math.PI/2:-Math.PI/2),
+    dx:v.h?v.dir:0,dy:v.h?0:v.dir,L:v.len*CELL-6,W:CELL-10};
+}
+function tap(v){
+  if(state!=='play'||v.anim)return;
+  const cs=cellsOf(v);let [px,py]=v.dir>0?cs[v.len-1]:cs[0],s=0,blocked=0;
+  for(;;){if(v.h)px+=v.dir;else py+=v.dir;s++;if(px<0||py<0||px>=COLS||py>=ROWS)break;if(grid[py][px]>=0){blocked=s;break}}
+  if(blocked){v.anim={type:'bump',t:0,d:(blocked-1)*CELL+7};snd(180,.18,'square',.05);buzz(30);return}
+  const si=spots.findIndex(sp=>!sp.locked&&!sp.v);
+  if(si<0){shakeT=.35;pulseT=1;buzz(60);toast(unlocks>0&&spots.some(sp=>sp.locked)?'Ingen plads – tryk + Plads':'Ingen ledig parkeringsplads');return}
+  spots[si].v=v;v.spot=si;v.state='leaving';cs.forEach(([cx,cy])=>grid[cy][cx]=-1);
+  const g=geom(v);let D;
+  if(g.dx>0)D=BX+COLS*CELL-g.cx+g.L/2+6;else if(g.dx<0)D=g.cx-BX+g.L/2+6;else if(g.dy>0)D=BY+ROWS*CELL-g.cy+g.L/2+6;else D=g.cy-BY+g.L/2+6;
+  v.anim={type:'leave',t:0,g,D,T1:D/1400};
+  snd(520,.12,'triangle',.05);buzz(15);
+}
+function unlock(){
+  if(unlocks<=0)return;const s=spots.find(s=>s.locked);if(!s)return;
+  s.locked=false;unlocks--;snd(880,.2,'sine',.06);updPlus();
+}
+
+function qpos(f){
+  const p=i=>{const N=14,r=Math.floor(i/N),c=i%N;return[r%2===0?372-c*25:47+c*25,152-r*27]};
+  const a=Math.floor(f),u=f-a,A=p(a),B=p(a+1);return[A[0]+(B[0]-A[0])*u,A[1]+(B[1]-A[1])*u];
+}
+
+function update(dt){
+  queueOff=Math.max(0,queueOff-dt*9);shakeT=Math.max(0,shakeT-dt);pulseT=Math.max(0,pulseT-dt);
+  for(const v of vehicles){const a=v.anim;if(!a)continue;a.t+=dt;
+    if(a.type==='bump'&&a.t>=.3)v.anim=null;
+    else if(a.type==='leave'&&a.t>=a.T1+.38){v.anim=null;v.state='parked'}
+    else if(a.type==='depart'&&a.t>=.75){v.anim=null;v.state='gone'}}
+  for(const f of flyers){f.t+=dt;if(f.t>=.28&&!f.done){f.done=true;const v=f.v;v.filled++;v.reserved--;snd(700+v.filled*40,.06,'sine',.035);
+    if(v.filled>=v.cap){spots[v.spot].v=null;v.state='departing';v.anim={type:'depart',t:0};snd(330,.25,'square',.04);setTimeout(()=>snd(440,.2,'square',.04),120)}}}
+  flyers=flyers.filter(f=>!f.done);
+  launchT-=dt;
+  if(state==='play'&&queue.length&&launchT<=0){
+    const c=queue[0];
+    const sp=spots.find(s=>s.v&&s.v.state==='parked'&&s.v.color===c&&s.v.filled+s.v.reserved<s.v.cap);
+    if(sp){const v=sp.v;queue.shift();queueOff+=1;v.reserved++;flyers.push({c,v,t:0,from:qpos(Math.min(queueOff,1)-1+1)});launchT=.08}
+  }
+  if(state==='play'){
+    if(!queue.length&&!flyers.length&&vehicles.every(v=>v.state==='gone'))end(true);
+    else if(queue.length&&!flyers.length&&!vehicles.some(v=>v.state==='leaving')){
+      const open=spots.filter(s=>!s.locked);
+      if(open.every(s=>s.v&&s.v.state==='parked')){
+        const c=queue[0];
+        if(!open.some(s=>s.v.color===c&&s.v.filled<s.v.cap)){
+          if(unlocks>0&&spots.some(s=>s.locked)){if(pulseT<=0){pulseT=1.2;toast('Pladsen er fuld – tryk + Plads')}}
+          else end(false);
+        }
+      }
+    }
+  }
+  const n=queue.length;if(n!==lastPax){lastPax=n;$('pax').textContent='👥 '+n}
+}
+function end(win){
+  state=win?'win':'lose';
+  if(win){level++;try{localStorage.setItem('buskoe_level',level)}catch(e){}[523,659,784,1046].forEach((f,i)=>setTimeout(()=>snd(f,.25,'triangle',.06),i*110))}
+  else snd(160,.5,'sawtooth',.05);
+  setTimeout(()=>{
+    $('ovt').textContent=win?'Bane klaret! 🎉':'Ingen plads!';
+    $('ovp').textContent=win?'Alle passagerer kom med bussen.':'Parkeringen blev fyldt op med biler i de forkerte farver.';
+    $('ovb').textContent=win?'Næste bane':'Prøv igen';
+    $('ov').style.display='flex';
+  },win?500:300);
+}
+
+function drawVeh(cx,cy,ang,L,W,col,arrow){
+  ctx.save();ctx.translate(cx,cy);ctx.rotate(ang);
+  ctx.fillStyle='rgba(20,20,60,.22)';rr(-L/2+2,-W/2+4,L,W,W*.32);ctx.fill();
+  ctx.fillStyle='#2b2b3a';
+  for(const wx of L>W*2.6?[-L/2+W*.5,L/2-W*.5,0]:[-L/2+W*.45,L/2-W*.45]){if(wx===0&&L<W*3.5)continue;rr(wx-W*.2,-W/2-3,W*.4,6,2);ctx.fill();rr(wx-W*.2,W/2-3,W*.4,6,2);ctx.fill()}
+  ctx.fillStyle=col;ctx.strokeStyle=shade(col,-.4);ctx.lineWidth=2;rr(-L/2,-W/2,L,W,W*.32);ctx.fill();ctx.stroke();
+  ctx.fillStyle=shade(col,.28);rr(-L/2+W*.36,-W/2+W*.17,L-W*.92,W*.66,W*.2);ctx.fill();
+  ctx.fillStyle='#2d3250';rr(L/2-W*.56,-W/2+W*.2,W*.22,W*.6,3);ctx.fill();rr(-L/2+W*.16,-W/2+W*.24,W*.15,W*.52,3);ctx.fill();
+  if(L>W*2.6){ctx.fillStyle='rgba(45,50,80,.55)';for(let x=-L/2+W*.55;x<L/2-W*.8;x+=W*.42){rr(x,-W/2+2,W*.28,3,1);ctx.fill();rr(x,W/2-5,W*.28,3,1);ctx.fill()}}
+  ctx.fillStyle='#fff6c8';ctx.beginPath();ctx.arc(L/2-3,-W/2+5,2.4,0,7);ctx.arc(L/2-3,W/2-5,2.4,0,7);ctx.fill();
+  if(arrow){
+    const a=Math.min(W*.42,L*.3);ctx.lineCap='round';ctx.lineJoin='round';
+    for(const [c,w] of [['rgba(40,40,80,.45)',W*.24],['#fff',W*.15]]){
+      ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(-a,0);ctx.lineTo(a,0);ctx.moveTo(a-W*.22,-W*.22);ctx.lineTo(a,0);ctx.lineTo(a-W*.22,W*.22);ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+function drawPax(x,y,col){
+  ctx.fillStyle='rgba(20,20,60,.18)';ctx.beginPath();ctx.ellipse(x,y+9,8,3,0,0,7);ctx.fill();
+  ctx.fillStyle=col;ctx.strokeStyle=shade(col,-.4);ctx.lineWidth=1.4;
+  ctx.beginPath();ctx.ellipse(x,y+3,7.5,7,0,0,7);ctx.fill();ctx.stroke();
+  ctx.fillStyle=shade(col,.15);ctx.beginPath();ctx.arc(x,y-6,5.2,0,7);ctx.fill();ctx.stroke();
+}
+function count(v,x,y){
+  ctx.font='800 15px -apple-system,system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.lineWidth=4;ctx.strokeStyle='rgba(30,30,70,.75)';const t=v.filled+'/'+v.cap;ctx.strokeText(t,x,y);ctx.fillStyle='#fff';ctx.fillText(t,x,y);
+}
+
+function draw(){
+  ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#3b3f8f';ctx.fillRect(0,0,cv.width,cv.height);
+  const sh=shakeT>0?Math.sin(shakeT*70)*5*shakeT/.35:0;
+  ctx.setTransform(dpr*scale,0,0,dpr*scale,dpr*(offX+sh*scale),dpr*offY);
+  // kø-område
+  ctx.fillStyle='#dfe2f5';rr(8,6,LW-16,172,20);ctx.fill();
+  ctx.fillStyle='#d2d6ee';for(let y=6;y<178;y+=22)for(let x=8+((y/22)%2?22:0);x<LW-8;x+=44)ctx.fillRect(x,y,22,22);
+  ctx.strokeStyle='#fff';ctx.lineWidth=16;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();
+  for(let r=0;r<5;r++){const a=qpos(r*14),b=qpos(r*14+13);if(r===0)ctx.moveTo(a[0],a[1]);else ctx.lineTo(a[0],a[1]);ctx.lineTo(b[0],b[1])}ctx.stroke();
+  ctx.fillStyle='#2ecc71';ctx.beginPath();ctx.ellipse(388,168,12,7,0,0,7);ctx.fill();
+  const shown=Math.min(queue.length,70);
+  for(let i=shown-1;i>=0;i--){const [x,y]=qpos(i+queueOff);drawPax(x,y,queue[i])}
+  // parkering
+  ctx.fillStyle='#5a5f80';ctx.fillRect(0,188,LW,98);
+  ctx.fillStyle='#4b5070';ctx.fillRect(0,282,LW,6);
+  for(let i=0;i<NSP;i++){const s=spots[i],x=sx(i);
+    ctx.setLineDash([6,5]);ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=2.5;rr(x-26,SPY-40,52,80,10);ctx.stroke();ctx.setLineDash([]);
+    if(s.locked){const p=pulseT>0&&unlocks>0?1+Math.sin(pulseT*14)*.12:1;
+      ctx.fillStyle=unlocks>0?'#2ecc71':'#8a8fa8';ctx.beginPath();ctx.arc(x,SPY,15*p,0,7);ctx.fill();
+      ctx.strokeStyle='#fff';ctx.lineWidth=4;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x-6,SPY);ctx.lineTo(x+6,SPY);ctx.moveTo(x,SPY-6);ctx.lineTo(x,SPY+6);ctx.stroke();}
+    else if(!s.v){ctx.fillStyle='rgba(255,255,255,.8)';ctx.font='900 26px -apple-system,system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('P',x,SPY)}
+  }
+  // bane
+  ctx.fillStyle='#c3c7e6';rr(BX-8,BY-8,COLS*CELL+16,ROWS*CELL+16,18);ctx.fill();
+  ctx.fillStyle='#b8bde0';for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++)if((r+c)%2)ctx.fillRect(BX+c*CELL,BY+r*CELL,CELL,CELL);
+  for(const v of vehicles){if(v.state!=='board')continue;const g=geom(v);let o=0;
+    if(v.anim&&v.anim.type==='bump')o=v.anim.d*Math.sin(Math.PI*v.anim.t/.3);
+    drawVeh(g.cx+g.dx*o,g.cy+g.dy*o,g.ang,g.L,g.W,v.color,true)}
+  for(const v of vehicles){if(v.state!=='parked')continue;const x=sx(v.spot);drawVeh(x,SPY,-Math.PI/2,74,40,v.color,false);count(v,x,SPY)}
+  for(const f of flyers){const u=ease(Math.min(f.t/.28,1)),tx=sx(f.v.spot),[fx,fy]=qpos(0);
+    drawPax(fx+(tx-fx)*u,fy+(SPY-fy)*u-Math.sin(u*Math.PI)*30,f.c)}
+  for(const v of vehicles){const a=v.anim;if(!a)continue;
+    if(a.type==='leave'){const g=a.g;let x,y,an,L,W;
+      if(a.t<a.T1){const p=a.D*(a.t/a.T1)**1.3;x=g.cx+g.dx*p;y=g.cy+g.dy*p;an=g.ang;L=g.L;W=g.W}
+      else{const u=ease(Math.min((a.t-a.T1)/.38,1)),x0=g.cx+g.dx*a.D,y0=g.cy+g.dy*a.D,tx=sx(v.spot);
+        x=x0+(tx-x0)*u;y=y0+(SPY-y0)*u;let d=-Math.PI/2-g.ang;d=Math.atan2(Math.sin(d),Math.cos(d));an=g.ang+d*u;L=g.L+(74-g.L)*u;W=g.W+(40-g.W)*u}
+      drawVeh(x,y,an,L,W,v.color,a.t<a.T1)}
+    else if(a.type==='depart'){const t=a.t/.75,x0=sx(v.spot),an=-Math.PI/2+Math.min(t*3,1)*Math.PI/2;
+      drawVeh(x0+t*t*(LW+80-x0),SPY-Math.min(t*3,1)*8,an,74,40,v.color,false)}
+  }
+}
+
+function resize(){
+  const top=$('top').offsetHeight,w=innerWidth,h=innerHeight-top;
+  scale=Math.min(w/LW,h/LH);dpr=Math.min(window.devicePixelRatio||1,3);
+  cv.style.top=top+'px';cv.style.width=w+'px';cv.style.height=h+'px';cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);
+  offX=(w-LW*scale)/2;offY=Math.max(0,(h-LH*scale)/2);
+}
+cv.addEventListener('pointerdown',e=>{
+  e.preventDefault();
+  try{if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(err){}
+  const r=cv.getBoundingClientRect(),lx=(e.clientX-r.left-offX)/scale,ly=(e.clientY-r.top-offY)/scale;
+  for(let i=0;i<NSP;i++)if(spots[i].locked&&Math.abs(lx-sx(i))<30&&Math.abs(ly-SPY)<44){unlock();return}
+  const c=Math.floor((lx-BX)/CELL),rw=Math.floor((ly-BY)/CELL);
+  if(c>=0&&rw>=0&&c<COLS&&rw<ROWS&&grid[rw][c]>=0)tap(vehicles[grid[rw][c]]);
+},{passive:false});
+document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+document.addEventListener('gesturestart',e=>e.preventDefault());
+$('plus').onclick=unlock;
+$('rs').onclick=()=>buildLevel(level);
+$('ovb').onclick=()=>buildLevel(level);
+addEventListener('resize',resize);
+let last=performance.now();
+function loop(now){const dt=Math.min((now-last)/1000,.05);last=now;update(dt);draw();requestAnimationFrame(loop)}
+resize();buildLevel(level);requestAnimationFrame(loop);
+try{if('serviceWorker' in navigator&&isSecureContext)navigator.serviceWorker.register('../../sw.js',{scope:'../../'}).catch(()=>{})}catch(e){}
+}
+</script>
+</body></html>

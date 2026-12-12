@@ -1,0 +1,18 @@
+// Genereres af build.py – ret i sw.template.js
+const VERSION='9c4bd7aab1',CACHE='spil-'+VERSION,FILES=["./", "games.json", "index.html", "manifest.webmanifest", "version.json", "games/buskoe/icon.png", "games/buskoe/index.html", "games/mahjong/icon.png", "games/mahjong/index.html", "games/viggo/icon.png", "games/viggo/index.html", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png", "version.json"];
+self.addEventListener('install',e=>{
+  e.waitUntil(caches.open(CACHE).then(c=>Promise.all(FILES.map(f=>fetch(new Request(f,{cache:'reload'})).then(r=>{if(r.ok)return c.put(f,r)}).catch(()=>{})))).then(()=>self.skipWaiting()));
+});
+self.addEventListener('activate',e=>{
+  e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('spil-')&&n!==CACHE).map(n=>caches.delete(n)))).then(()=>self.clients.claim()));
+});
+self.addEventListener('fetch',e=>{
+  const req=e.request;if(req.method!=='GET'||new URL(req.url).origin!==location.origin)return;
+  e.respondWith(caches.open(CACHE).then(async c=>{
+    const u=new URL(req.url);u.search='';u.hash='';
+    const hit=await c.match(req,{ignoreSearch:true})||(u.pathname.endsWith('/')?await c.match(u.href+'index.html'):null);
+    if(hit)return hit;
+    try{const r=await fetch(req);if(r.ok)c.put(req,r.clone());return r}
+    catch(err){return (await c.match(new URL('./',self.registration.scope).href))||Response.error()}
+  }));
+});

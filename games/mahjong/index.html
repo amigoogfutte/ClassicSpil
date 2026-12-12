@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="da"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#14503d">
+<title>Mahjong</title>
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../../icons/icon-180.png">
+<style>
+:root{--felt:#1b6a51;--felt2:#124a39;--ivory:#fbf6e7;--edge:#d9c798;--side:#a8905a;--yel:#ffc61a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font-family:ui-rounded,-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;color:#fff;background:radial-gradient(ellipse at 50% 40%,var(--felt),var(--felt2))}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#top{position:fixed;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top) + 6px) 12px 6px;display:flex;align-items:center;gap:10px;z-index:5}
+#home{color:#fff;text-decoration:none;font-size:34px;font-weight:700;line-height:1;width:36px;height:44px;display:flex;align-items:center}
+h1{margin:0;font-size:22px;font-weight:900}
+.chip{font-weight:800;font-size:15px;background:rgba(0,0,0,.22);padding:6px 11px;border-radius:20px;white-space:nowrap}
+#left{margin-left:auto}
+#bar{position:fixed;left:0;right:0;bottom:0;padding:8px 10px calc(env(safe-area-inset-bottom) + 8px);display:flex;gap:8px;justify-content:center;z-index:5}
+button{font:inherit;font-weight:800;font-size:16px;border:0;border-radius:14px;min-height:46px;padding:0 6px;white-space:nowrap;color:#14503d;background:var(--ivory);box-shadow:0 3px 0 var(--side);cursor:pointer;flex:1;max-width:150px}
+button:active{transform:translateY(2px);box-shadow:0 1px 0 var(--side)}
+button:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+button.pulse{animation:pl .5s 4 alternate}
+@keyframes pl{to{background:var(--yel)}}
+#board{position:fixed;left:0;right:0}
+.t{position:absolute;border-radius:12%/9%;background:linear-gradient(160deg,#fffdf6,var(--ivory) 55%,#efe5c8);border:1px solid var(--side);display:flex;align-items:center;justify-content:center;line-height:1;cursor:pointer;transition:transform .12s,filter .15s,opacity .25s}
+.t.blk{filter:brightness(.8) saturate(.75)}
+.t.sel{background:linear-gradient(160deg,#fff6c4,#ffe27a);border-color:#c79a00;transform:translate(-2px,-3px)}
+.t.hint{animation:hn .45s 4 alternate}
+@keyframes hn{to{background:#bdf5d2;border-color:#1b9a5e}}
+.t.no{animation:sh .28s}
+@keyframes sh{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.t.gone{opacity:0;transform:scale(1.25) translateY(-10px);pointer-events:none}
+#ov{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(5,30,22,.6);z-index:9;padding:18px}
+#ov>div{background:#fff;color:#173d31;border-radius:24px;padding:22px;width:100%;max-width:340px;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.4)}
+#ov h2{margin:0 0 6px;font-size:28px}
+#ov p{margin:0 0 14px}
+#ov button{display:block;width:100%;max-width:none;margin:8px 0;background:#1b6a51;color:#fff;box-shadow:0 3px 0 #0d3a2c}
+#ov button.alt{background:#eef3f0;color:#173d31;box-shadow:0 3px 0 #c5d3cc}
+#ov label{display:flex;align-items:center;justify-content:center;gap:10px;margin:12px 0 4px;font-weight:700}
+#ov input{width:22px;height:22px}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 72px);transform:translateX(-50%);background:rgba(0,0,0,.75);padding:10px 16px;border-radius:14px;font-weight:700;opacity:0;transition:opacity .25s;pointer-events:none;z-index:8;white-space:nowrap}
+</style></head><body>
+<div id="top"><a id="home" href="../../" aria-label="Tilbage til Spil">‹</a><h1>Mahjong</h1><span class="chip" id="left">0 brikker</span><span class="chip" id="time">0:00</span></div>
+<div id="board"></div>
+<div id="bar"><button id="undo">Fortryd</button><button id="hint">Hint</button><button id="shuf">Bland</button><button id="new">Nyt spil</button></div>
+<div id="ov"><div id="ovb"></div></div>
+<div id="toast"></div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const SYM=['🍎','🍌','🍇','🍓','🍋','🥝','🍉','🥕','🌽','🍄','🌻','🌷','🍀','🌵','🐶','🐱','🐸','🐵','🐷','🐮','🦊','🐼','🐧','🐟','🦋','🐞','⚽','🏀','🎈','⭐','🌙','❄️','🔥','❤️','🚗','🚀'];
+const LAYOUTS={
+  taarn:{navn:'Tårn (telefon)',pos:(()=>{const p=[];
+    for(let r=0;r<10;r++)for(let c=0;c<6;c++)p.push([c,r,0]);
+    for(let r=1;r<9;r++)for(let c=1;c<5;c++)p.push([c,r,1]);
+    for(let r=2;r<8;r++)for(let c=2;c<4;c++)p.push([c,r,2]);
+    for(let r=3;r<7;r++)p.push([2.5,r,3]);return p})()},
+  skildpadde:{navn:'Skildpadde (tablet)',pos:(()=>{const p=[];
+    const rows=[[1,12],[3,10],[2,11],[1,12],[1,12],[2,11],[3,10],[1,12]];
+    rows.forEach(([a,b],r)=>{for(let c=a;c<=b;c++)p.push([c,r,0])});
+    p.push([0,3.5,0],[13,3.5,0],[14,3.5,0]);
+    for(let r=1;r<7;r++)for(let c=4;c<10;c++)p.push([c,r,1]);
+    for(let r=2;r<6;r++)for(let c=5;c<9;c++)p.push([c,r,2]);
+    for(let r=3;r<5;r++)for(let c=6;c<8;c++)p.push([c,r,3]);
+    p.push([6.5,3.5,4]);return p})()}
+};
+let L,tiles=[],els=[],sel=-1,hist=[],secs=0,running=false,showFree=true,layoutKey='';
+try{showFree=localStorage.getItem('mahjong_frie')!=='0'}catch(e){}
+
+function toast(t){const el=$('toast');el.textContent=t;el.style.opacity=1;clearTimeout(toast.h);toast.h=setTimeout(()=>el.style.opacity=0,1800)}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+
+function setupLayout(key){
+  layoutKey=key;L=LAYOUTS[key];
+  tiles=L.pos.map(([c,r,z],i)=>({i,x:Math.round(c*2),y:Math.round(r*2),z,s:-1,alive:true}));
+  for(const t of tiles){t.lft=[];t.rgt=[];t.up=[];
+    for(const o of tiles){if(o===t)continue;
+      if(o.z===t.z&&Math.abs(o.y-t.y)<2){if(o.x===t.x-2)t.lft.push(o);if(o.x===t.x+2)t.rgt.push(o)}
+      if(o.z===t.z+1&&Math.abs(o.x-t.x)<2&&Math.abs(o.y-t.y)<2)t.up.push(o)}}
+}
+const free=t=>t.alive&&!t.up.some(o=>o.alive)&&(!t.lft.some(o=>o.alive)||!t.rgt.some(o=>o.alive));
+
+// Giver altid en løsbar fordeling: fjerner baglæns par af frie brikker
+function deal(idx,pairSyms){
+  for(let a=0;a<400;a++){
+    const alive=new Set(idx),pairs=[];
+    const isFree=t=>alive.has(t.i)&&!t.up.some(o=>alive.has(o.i))&&(!t.lft.some(o=>alive.has(o.i))||!t.rgt.some(o=>alive.has(o.i)));
+    let ok=true;
+    while(alive.size){const f=[...alive].map(i=>tiles[i]).filter(isFree);
+      if(f.length<2){ok=false;break}
+      shuffle(f);pairs.push([f[0].i,f[1].i]);alive.delete(f[0].i);alive.delete(f[1].i)}
+    if(!ok)continue;
+    const ps=shuffle(pairSyms.slice());pairs.forEach(([p,q],k)=>{tiles[p].s=ps[k];tiles[q].s=ps[k]});
+    return true;
+  }
+  return false;
+}
+function newGame(key){
+  setupLayout(key);
+  const n=tiles.length,syms=shuffle(SYM.map((s,i)=>i)).slice(0,n/4),pairSyms=[];
+  syms.forEach(s=>pairSyms.push(s,s));
+  deal(tiles.map(t=>t.i),pairSyms);
+  hist=[];sel=-1;secs=0;running=true;render();save();closeOv();
+}
+function render(){
+  const b=$('board');b.innerHTML=tiles.map(t=>`<div class="t" data-i="${t.i}"><span>${SYM[t.s]}</span></div>`).join('');
+  els=[...b.children];layout();refresh();
+}
+function layout(){
+  const top=$('top').offsetHeight,bot=$('bar').offsetHeight,b=$('board');
+  b.style.top=top+'px';b.style.bottom=bot+'px';
+  const W=b.clientWidth-14,H=b.clientHeight-10;
+  const maxX=Math.max(...tiles.map(t=>t.x))+2,maxY=Math.max(...tiles.map(t=>t.y))+2,maxZ=Math.max(...tiles.map(t=>t.z));
+  const R=1.3,D=.17,u=Math.min(W/(maxX+D*maxZ*2),H/(maxY*R+D*maxZ*2)),d=u*D*2;
+  const bw=maxX*u+maxZ*d,bh=maxY*u*R+maxZ*d,ox=(b.clientWidth-bw)/2+maxZ*d,oy=(b.clientHeight-bh)/2+maxZ*d;
+  const ed=Math.max(2,u*.16),fs=u*1.22;
+  for(const t of tiles){const e=els[t.i];
+    e.style.left=(ox+t.x*u-t.z*d)+'px';e.style.top=(oy+t.y*u*R-t.z*d)+'px';
+    e.style.width=(2*u-1)+'px';e.style.height=(2*u*R-1)+'px';e.style.fontSize=fs+'px';
+    e.style.zIndex=t.z*10000+t.y*100+t.x;
+    e.style.boxShadow=`${ed}px ${ed}px 0 var(--edge),${ed+1}px ${ed+1}px 0 var(--side),${ed+2}px ${ed+4}px 6px rgba(0,0,0,.25)`;}
+}
+function refresh(){
+  let n=0;for(const t of tiles){const e=els[t.i];
+    if(!t.alive){e.classList.add('gone');setTimeout(()=>{if(!t.alive)e.style.display='none'},260);continue}
+    n++;e.style.display='';e.classList.remove('gone');e.classList.toggle('blk',showFree&&!free(t));e.classList.toggle('sel',t.i===sel)}
+  $('left').textContent=n+' brikker';
+}
+function moves(){const f=tiles.filter(free),m={};for(const t of f)(m[t.s]=m[t.s]||[]).push(t);return Object.values(m).filter(a=>a.length>1)}
+
+function tap(i){
+  const t=tiles[i];if(!t.alive||!running)return;
+  const e=els[i];
+  if(!free(t)){e.classList.remove('no');void e.offsetWidth;e.classList.add('no');try{navigator.vibrate&&navigator.vibrate(25)}catch(x){}return}
+  if(sel===i){sel=-1;refresh();return}
+  if(sel>=0&&tiles[sel].s===t.s){
+    const a=tiles[sel];a.alive=false;t.alive=false;hist.push({t:'p',a:a.i,b:t.i});sel=-1;
+    try{navigator.vibrate&&navigator.vibrate(12)}catch(x){}
+    refresh();save();check();return;
+  }
+  sel=i;refresh();
+}
+function check(){
+  const n=tiles.filter(t=>t.alive).length;
+  if(!n){running=false;save();
+    const m=Math.floor(secs/60),s=secs%60;
+    showOv(`<h2>Du klarede det!</h2><p>Alle brikker er væk på ${m}:${String(s).padStart(2,'0')}.</p><button id="o1">Nyt spil</button><button class="alt" id="o2">Vælg bræt</button>`);
+    $('o1').onclick=()=>newGame(layoutKey);$('o2').onclick=menu;return}
+  if(!moves().length){toast('Ingen flere træk – tryk Bland');const b=$('shuf');b.classList.remove('pulse');void b.offsetWidth;b.classList.add('pulse')}
+}
+function hint(){
+  const m=moves();if(!m.length){toast('Ingen træk – tryk Bland');return}
+  const [a,b]=m[Math.floor(Math.random()*m.length)];
+  for(const t of [a,b]){const e=els[t.i];e.classList.remove('hint');void e.offsetWidth;e.classList.add('hint');setTimeout(()=>e.classList.remove('hint'),1900)}
+}
+function reshuffle(){
+  const alive=tiles.filter(t=>t.alive);if(!alive.length)return;
+  const prev=tiles.map(t=>t.s),cnt={};alive.forEach(t=>cnt[t.s]=(cnt[t.s]||0)+1);
+  const pairSyms=[];for(const s in cnt)for(let k=0;k<cnt[s]/2;k++)pairSyms.push(+s);
+  if(!deal(alive.map(t=>t.i),pairSyms)){toast('Kunne ikke blande');return}
+  hist.push({t:'s',prev});sel=-1;
+  for(const t of alive)els[t.i].firstChild.textContent=SYM[t.s];
+  refresh();save();toast('Brikkerne er blandet');
+}
+function undo(){
+  const h=hist.pop();if(!h){toast('Intet at fortryde');return}
+  if(h.t==='p'){tiles[h.a].alive=true;tiles[h.b].alive=true}
+  else{tiles.forEach((t,i)=>{t.s=h.prev[i];els[i].firstChild.textContent=SYM[t.s]})}
+  sel=-1;running=true;refresh();save();
+}
+function save(){try{localStorage.setItem('mahjong_spil',JSON.stringify({k:layoutKey,s:tiles.map(t=>t.s),a:tiles.map(t=>t.alive?1:0),secs}))}catch(e){}}
+function load(){try{const d=JSON.parse(localStorage.getItem('mahjong_spil'));if(!d||!LAYOUTS[d.k]||!d.a.some(Boolean))return false;
+  setupLayout(d.k);if(d.s.length!==tiles.length)return false;tiles.forEach((t,i)=>{t.s=d.s[i];t.alive=!!d.a[i]});secs=d.secs||0;running=true;render();
+  if(!moves().length)check();return true}catch(e){return false}}
+
+function showOv(h){$('ovb').innerHTML=h;$('ov').style.display='flex'}
+function closeOv(){$('ov').style.display='none'}
+function menu(){
+  showOv(`<h2>Nyt spil</h2><p>Vælg bræt</p>${Object.entries(LAYOUTS).map(([k,v])=>`<button data-k="${k}">${v.navn}</button>`).join('')}<label><input type="checkbox" id="fr" ${showFree?'checked':''}> Gør låste brikker mørkere</label>${tiles.some(t=>t.alive)&&running?'<button class="alt" id="cl">Fortsæt spillet</button>':''}`);
+  $('ovb').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>newGame(b.dataset.k));
+  $('fr').onchange=e=>{showFree=e.target.checked;try{localStorage.setItem('mahjong_frie',showFree?'1':'0')}catch(x){}refresh()};
+  if($('cl'))$('cl').onclick=closeOv;
+}
+$('board').addEventListener('pointerdown',e=>{const el=e.target.closest('.t');if(el)tap(+el.dataset.i)});
+$('undo').onclick=undo;$('hint').onclick=hint;$('shuf').onclick=reshuffle;$('new').onclick=menu;
+addEventListener('resize',()=>{if(els.length)layout()});
+setInterval(()=>{if(running&&!document.hidden&&$('ov').style.display!=='flex'){secs++;$('time').textContent=Math.floor(secs/60)+':'+String(secs%60).padStart(2,'0');if(secs%10===0)save()}},1000);
+if(!load())newGame(innerWidth>=700?'skildpadde':'taarn');
+try{if('serviceWorker' in navigator&&isSecureContext)navigator.serviceWorker.register('../../sw.js',{scope:'../../'}).catch(()=>{})}catch(e){}
+}
+</script>
+</body></html>

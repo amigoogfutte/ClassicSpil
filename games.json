@@ -1,0 +1,23 @@
+[
+  {
+    "id": "buskoe",
+    "navn": "Bus Kø",
+    "tekst": "Få bilerne ud af trængslen og passagererne med.",
+    "farve": "#3b3f8f",
+    "tilføjet": "2026-12-12"
+  },
+  {
+    "id": "mahjong",
+    "navn": "Mahjong",
+    "tekst": "Find to ens brikker der ligger frit, og ryd hele stablen.",
+    "farve": "#1b6a51",
+    "tilføjet": "2026-12-12"
+  },
+  {
+    "id": "viggo",
+    "navn": "Viggo Viking",
+    "tekst": "Løb og hop gennem banerne, saml ravsten og nå fyrtårnet.",
+    "farve": "#6ec6ff",
+    "tilføjet": "2026-12-12"
+  }
+]

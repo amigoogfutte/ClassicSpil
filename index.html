@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="da"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Spil">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1f2147">
+<title>Spil</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<style>
+:root{--bg:#1f2147;--card:#2c2f63;--ink:#fff;--soft:#b9bce8;--acc:#ff5a4e;--yel:#ffc61a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 ui-rounded,-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;min-height:100vh;padding:calc(env(safe-area-inset-top) + 18px) 18px calc(env(safe-area-inset-bottom) + 24px);-webkit-user-select:none;user-select:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+header{display:flex;align-items:center;gap:12px;max-width:900px;margin:0 auto 18px}
+header img{width:52px;height:52px;border-radius:14px}
+h1{font-size:40px;line-height:1.05;margin:0;font-weight:900}
+#st{margin-left:auto;font-size:13px;font-weight:700;padding:6px 10px;border-radius:20px;background:rgba(255,255,255,.1);color:var(--soft)}
+#st.on{color:#7ef0ae}
+#up{display:none;max-width:900px;margin:0 auto 16px;background:var(--yel);color:#2b2f55;border-radius:16px;padding:12px 16px;font-weight:800;border:0;width:100%;font:inherit;font-weight:800;text-align:left;min-height:48px;cursor:pointer}
+main{max-width:900px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:14px}
+a.g{display:flex;gap:14px;align-items:center;text-decoration:none;color:inherit;background:var(--card);border-radius:22px;padding:14px;box-shadow:0 4px 0 rgba(0,0,0,.25);position:relative}
+a.g:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.25)}
+a.g:focus-visible{outline:3px solid var(--yel);outline-offset:3px}
+a.g img{width:84px;height:84px;border-radius:20px;flex:none}
+a.g h2{margin:0 0 2px;font-size:21px;font-weight:900}
+a.g p{margin:0;color:var(--soft);font-size:15px}
+.ny{position:absolute;top:10px;right:12px;background:var(--acc);color:#fff;font-size:12px;font-weight:900;padding:2px 8px;border-radius:10px}
+.tom{border:3px dashed rgba(255,255,255,.18);border-radius:22px;padding:20px;color:var(--soft);text-align:center;display:flex;align-items:center;justify-content:center;min-height:112px}
+footer{max-width:900px;margin:22px auto 0;color:var(--soft);font-size:13px;text-align:center}
+</style></head><body>
+<header><img src="icons/icon-192.png" alt=""><h1>Spil</h1><span id="st">Henter…</span></header>
+<button id="up">Ny opdatering er klar – tryk for at åbne den</button>
+<main id="list"></main>
+<footer id="ft"></footer>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function today(){const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate())}
+function isNew(s){if(!s)return false;const [y,m,d]=s.split('-').map(Number);return (today()-new Date(y,m-1,d))/864e5<=14}
+fetch('games.json').then(r=>r.json()).then(gs=>{
+  $('list').innerHTML=gs.map(g=>`<a class="g" href="games/${esc(g.id)}/"><img src="games/${esc(g.id)}/icon.png" alt="" style="background:${esc(g.farve||'#444')}"><div><h2>${esc(g.navn)}</h2><p>${esc(g.tekst||'')}</p></div>${isNew(g.tilføjet)?'<span class="ny">NY</span>':''}</a>`).join('')+'<div class="tom">Flere spil på vej</div>';
+}).catch(()=>{$('list').innerHTML='<div class="tom">Spillene kunne ikke hentes. Åbn appen én gang med internet.</div>'});
+fetch('version.json',{cache:'no-store'}).then(r=>r.json()).then(v=>{$('ft').textContent='Version '+v.dato}).catch(()=>{});
+function status(){
+  const st=$('st');
+  if(!navigator.onLine){st.textContent='Offline';st.className='';return}
+  if(navigator.serviceWorker&&navigator.serviceWorker.controller){st.textContent='Klar til offline';st.className='on'}
+  else{st.textContent='Online';st.className=''}
+}
+addEventListener('online',status);addEventListener('offline',status);status();
+if('serviceWorker' in navigator&&isSecureContext){
+  const had=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js').then(reg=>{reg.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})})}).catch(()=>{});
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{status();if(had)$('up').style.display='block'});
+  $('up').onclick=()=>location.reload();
+}
+}
+</script>
+</body></html>
