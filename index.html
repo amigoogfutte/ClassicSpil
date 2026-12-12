@@ -18,7 +18,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 ui-rounded,-a
 header{display:flex;align-items:center;gap:12px;max-width:900px;margin:0 auto 18px}
 header img{width:52px;height:52px;border-radius:14px}
 h1{font-size:40px;line-height:1.05;margin:0;font-weight:900}
-#st{margin-left:auto;font-size:13px;font-weight:700;padding:6px 10px;border-radius:20px;background:rgba(255,255,255,.1);color:var(--soft)}
+#st{margin-left:auto;margin-right:4px;font-size:13px;font-weight:700;padding:6px 10px;border-radius:20px;background:rgba(255,255,255,.1);color:var(--soft)}
 #st.on{color:#7ef0ae}
 #up{display:none;max-width:900px;margin:0 auto 16px;background:var(--yel);color:#2b2f55;border-radius:16px;padding:12px 16px;font-weight:800;border:0;width:100%;font:inherit;font-weight:800;text-align:left;min-height:48px;cursor:pointer}
 main{max-width:900px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:14px}
@@ -30,9 +30,25 @@ a.g h2{margin:0 0 2px;font-size:21px;font-weight:900}
 a.g p{margin:0;color:var(--soft);font-size:15px}
 .ny{position:absolute;top:10px;right:12px;background:var(--acc);color:#fff;font-size:12px;font-weight:900;padding:2px 8px;border-radius:10px}
 .tom{border:3px dashed rgba(255,255,255,.18);border-radius:22px;padding:20px;color:var(--soft);text-align:center;display:flex;align-items:center;justify-content:center;min-height:112px}
+#gear{background:rgba(255,255,255,.12);color:#fff;border:0;border-radius:14px;width:46px;height:46px;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
+#gear:focus-visible,#sh a:focus-visible,#sh button:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+#sheet{position:fixed;inset:0;background:rgba(10,12,40,.55);display:none;align-items:flex-end;justify-content:center;z-index:10}
+#sheet.on{display:flex}
+#sh{background:#fff;color:#1f2147;width:100%;max-width:520px;border-radius:24px 24px 0 0;padding:20px 18px calc(env(safe-area-inset-bottom) + 18px)}
+#sh h2{margin:4px 0 4px;font-size:22px}#sh p{margin:0 0 10px;color:#4a4e7a}
+#url{background:#eef0fb;border-radius:12px;padding:10px 12px;font-weight:700;word-break:break-all;margin-bottom:10px;-webkit-user-select:all;user-select:all}
+#btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
+#sh button,#sh a{font:inherit;font-weight:800;border:0;border-radius:14px;min-height:48px;display:flex;align-items:center;justify-content:center;background:var(--acc);color:#fff;text-decoration:none;cursor:pointer;box-shadow:0 3px 0 #b8362d}
+#sh .wide{width:100%;margin-top:8px}#sh .alt{background:#eef0fb;color:#1f2147;box-shadow:0 3px 0 #c8cbe0}
 footer{max-width:900px;margin:22px auto 0;color:var(--soft);font-size:13px;text-align:center}
 </style></head><body>
-<header><img src="icons/icon-192.png" alt=""><h1>Spil</h1><span id="st">Henter…</span></header>
+<header><img src="icons/icon-192.png" alt=""><h1>Spil</h1><span id="st">Henter…</span><button id="gear" aria-label="Indstillinger og deling"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></header>
+<div id="sheet" role="dialog" aria-label="Indstillinger"><div id="sh">
+<h2>Del Spil</h2><p>Send linket, så andre kan spille med. Det virker på iPhone og Android uden login.</p>
+<div id="url"></div>
+<div id="btns"><button data-a="share">Del…</button><a id="sms">SMS</a><a id="mail">E-mail</a><button data-a="copy">Kopiér link</button></div>
+<h2>Opdatering</h2><p id="ver">Version …</p><button data-a="upd" class="wide">Søg efter opdatering</button>
+<button data-a="close" class="wide alt">Luk</button></div></div>
 <button id="up">Ny opdatering er klar – tryk for at åbne den</button>
 <main id="list"></main>
 <footer id="ft"></footer>
@@ -42,6 +58,22 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function today(){const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate())}
 function isNew(s){if(!s)return false;const [y,m,d]=s.split('-').map(Number);return (today()-new Date(y,m-1,d))/864e5<=14}
+
+const APP_URL=(location.protocol==='https:'?location.origin+location.pathname.replace(/index\.html$/,''):'https://amigoogfutte.github.io/ClassicSpil/');
+const MSG='Prøv Spil – en samling spil til telefon og tablet, der også virker offline: ';
+$('url').textContent=APP_URL;
+$('sms').href='sms:?&body='+encodeURIComponent(MSG+APP_URL);
+$('mail').href='mailto:?subject='+encodeURIComponent('Prøv Spil-appen')+'&body='+encodeURIComponent(MSG+APP_URL+'\n\nÅbn linket og læg det på hjemmeskærmen, så virker det som en app.');
+if(!navigator.share)document.querySelector('[data-a=share]').style.display='none';
+$('gear').onclick=()=>{$('sheet').classList.add('on');fetch('version.json',{cache:'no-store'}).then(r=>r.json()).then(v=>$('ver').textContent='Version '+v.dato).catch(()=>{$('ver').textContent=$('ft').textContent||'Version ukendt'})};
+$('sheet').onclick=async e=>{
+  if(e.target.id==='sheet'){$('sheet').classList.remove('on');return}
+  const a=e.target.closest('[data-a]');if(!a)return;const k=a.dataset.a,b=a;
+  if(k==='close')$('sheet').classList.remove('on');
+  else if(k==='share'){try{await navigator.share({title:'Spil',text:MSG,url:APP_URL})}catch(x){}}
+  else if(k==='copy'){try{await navigator.clipboard.writeText(APP_URL);b.textContent='Kopieret ✓'}catch(x){const r=document.createRange();r.selectNodeContents($('url'));const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Markeret – kopiér'}setTimeout(()=>b.textContent='Kopiér link',2000)}
+  else if(k==='upd'){b.textContent='Søger…';try{const reg=await navigator.serviceWorker.getRegistration();if(reg)await reg.update();setTimeout(()=>{b.textContent=reg&&(reg.installing||reg.waiting)?'Ny version hentes…':'Du har den nyeste';setTimeout(()=>b.textContent='Søg efter opdatering',2500)},1200)}catch(x){b.textContent=navigator.onLine?'Kunne ikke søge':'Du er offline';setTimeout(()=>b.textContent='Søg efter opdatering',2500)}}
+};
 fetch('games.json').then(r=>r.json()).then(gs=>{
   $('list').innerHTML=gs.map(g=>`<a class="g" href="games/${esc(g.id)}/"><img src="games/${esc(g.id)}/icon.png" alt="" style="background:${esc(g.farve||'#444')}"><div><h2>${esc(g.navn)}</h2><p>${esc(g.tekst||'')}</p></div>${isNew(g.tilføjet)?'<span class="ny">NY</span>':''}</a>`).join('')+'<div class="tom">Flere spil på vej</div>';
 }).catch(()=>{$('list').innerHTML='<div class="tom">Spillene kunne ikke hentes. Åbn appen én gang med internet.</div>'});
