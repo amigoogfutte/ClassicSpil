@@ -26,5 +26,12 @@
     "tekst": "Læg bomber, spræng kasserne og find døren, når alle monstrene er væk.",
     "farve": "#7cc95a",
     "tilføjet": "2026-12-12"
+  },
+  {
+    "id": "rumvagt",
+    "navn": "Rumvagten",
+    "tekst": "Flyv dit rumskib og skyd rækkerne af rumvæsner ned, før de når jorden.",
+    "farve": "#0d1035",
+    "tilføjet": "2026-12-12"
   }
 ]
