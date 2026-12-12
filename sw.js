@@ -1,5 +1,5 @@
 // Genereres af build.py – ret i sw.template.js
-const VERSION='a96bb4fdf6',CACHE='spil-'+VERSION,FILES=["./", "games.json", "index.html", "manifest.webmanifest", "version.json", "games/bombebo/icon.png", "games/bombebo/index.html", "games/buskoe/icon.png", "games/buskoe/index.html", "games/mahjong/icon.png", "games/mahjong/index.html", "games/viggo/icon.png", "games/viggo/index.html", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png", "version.json"];
+const VERSION='cc95326174',CACHE='spil-'+VERSION,FILES=["./", "games.json", "index.html", "manifest.webmanifest", "version.json", "games/bombebo/icon.png", "games/bombebo/index.html", "games/buskoe/icon.png", "games/buskoe/index.html", "games/mahjong/icon.png", "games/mahjong/index.html", "games/viggo/icon.png", "games/viggo/index.html", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png", "version.json"];
 self.addEventListener('install',e=>{
   e.waitUntil(caches.open(CACHE).then(c=>Promise.all(FILES.map(f=>fetch(new Request(f,{cache:'reload'})).then(r=>{if(r.ok)return c.put(f,r)}).catch(()=>{})))).then(()=>self.skipWaiting()));
 });

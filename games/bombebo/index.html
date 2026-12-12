@@ -44,7 +44,7 @@ const C=32,GW=13,GH=11,BW=GW*C,BH=GH*C;
 const cv=document.getElementById('c'),ctx=cv.getContext('2d'),$=id=>document.getElementById(id);
 let scale=1,dpr=1,ox=0,oy=0,portrait=false;
 let level=1;try{level=parseInt(localStorage.getItem('bombebo_level'))||1}catch(e){}
-let grid,items,bombs,flames,burning,enemies,pl,lives=3,state='play',frame=0,TH,doorAt,stats={b:1,f:1,s:0},shake=0;
+let startGrace=0,grid,items,bombs,flames,burning,enemies,pl,lives=3,state='play',frame=0,TH,doorAt,stats={b:1,f:1,s:0},shake=0;
 const THEMES=[
  {navn:'Haven',f1:'#7cc95a',f2:'#72bf52',hard:['#9aa3b5','#c7cede','#6a7284'],soft:['#c98a3d','#e0a85a','#8a5520']},
  {navn:'Stranden',f1:'#f1d79a',f2:'#ead08e',hard:['#8f9bb0','#c2cbdc','#626e84'],soft:['#5fb36b','#86d18f','#3a7a45']},
@@ -79,6 +79,7 @@ function build(){
     enemies.push({x,y,fx:x,fy:y,to:null,t:0,dir:[1,0],type,speed:type==='bille'?2.6:type==='spøgelse'?1.7:1.9,alive:true,die:0,ph:rng()*6})}
   pl={x:1,y:1,fx:1,fy:1,to:null,t:0,face:[0,1],dead:false,die:0,inv:1.5,walk:0};
   state='play';closeOv();hud();
+  bombEdge=false;startGrace=.4;
 }
 const key=(x,y)=>x+','+y;
 const inB=(x,y)=>x>=0&&y>=0&&x<GW&&y<GH;
@@ -90,10 +91,11 @@ const input={dir:null,bomb:false};let bombEdge=false;
 function cellOf(o){return o.to&&o.t>.5?o.to:[o.x,o.y]}
 function update(dt){
   frame++;shake=Math.max(0,shake-dt);
-  if(state!=='play')return;
+  if(state!=='play'){bombEdge=false;return}
+  if(startGrace>0){startGrace-=dt;bombEdge=false}
   // spiller
   const p=pl;
-  if(p.dead){p.die+=dt;if(p.die>1.4){if(lives<=0)gameOver();else{const keep={...stats};build();stats=keep;hud()}}}
+  if(p.dead){bombEdge=false;p.die+=dt;if(p.die>1.4){if(lives<=0)gameOver();else{const keep={...stats};build();stats=keep;hud()}}}
   else{
     if(p.inv>0)p.inv-=dt;
     let rem=dt*(4.2+stats.s*.8);
