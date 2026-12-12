@@ -16,7 +16,12 @@ canvas{position:fixed;inset:0;display:block}
 #ov{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(5,6,20,.65);z-index:9;padding:18px}
 #ov>div{background:#11163a;border:2px solid #3a4aa8;color:#fff;border-radius:24px;padding:24px;width:100%;max-width:340px;text-align:center;box-shadow:0 0 40px rgba(90,120,255,.35)}
 #ov h2{margin:0 0 6px;font-size:30px}#ov p{margin:0 0 16px;color:#c3c9ff}
-#ov button{font:inherit;font-weight:800;font-size:18px;border:0;border-radius:14px;min-height:50px;width:100%;color:#0a0c24;background:linear-gradient(#7ff3ff,#3cc8f0);box-shadow:0 4px 0 #1a7aa0;cursor:pointer}
+#ov button{font:inherit;font-weight:800;font-size:18px;border:0;border-radius:14px;min-height:54px;width:100%;margin:5px 0;color:#0a0c24;background:linear-gradient(#7ff3ff,#3cc8f0);box-shadow:0 4px 0 #1a7aa0;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#ov button small{font-size:12px;font-weight:700;opacity:.7}
+#ov button.cur{outline:3px solid #fff;outline-offset:2px}
+#ov button.alt{background:#2a3270;color:#fff;box-shadow:0 4px 0 #161c48}
+#ov.low{align-items:flex-end;background:rgba(5,6,20,.25);padding-bottom:calc(env(safe-area-inset-bottom) + 24px)}
+#ov.low h2{font-size:22px}
 </style></head><body>
 <canvas id="c"></canvas>
 <a id="home" href="../../" aria-label="Tilbage til Spil">‹ Spil</a>
@@ -26,8 +31,14 @@ canvas{position:fixed;inset:0;display:block}
 const W=360,H=640;
 const cv=document.getElementById('c'),ctx=cv.getContext('2d'),$=id=>document.getElementById(id);
 let sc=1,ox=0,oy=0,dpr=1,cw=0,ch=0;
+const DIFF={
+ let:{navn:'Let',cool:.17,sp:19,spw:3.8,ac:1.55,acw:.09,acMin:.48,bv:1,drop:.12},
+ mellem:{navn:'Mellem',cool:.21,sp:23,spw:4.5,ac:1.3,acw:.1,acMin:.38,bv:1.2,drop:.10},
+ svaer:{navn:'Svær',cool:.25,sp:27,spw:5.5,ac:1.05,acw:.1,acMin:.28,bv:1.4,drop:.08}};
+let dk='let';try{dk=localStorage.getItem('rumvagt_diff')||'let';if(!DIFF[dk])dk='let'}catch(e){}
+let D=DIFF[dk];
 let state='start',score=0,best=0,lives=3,wave=1,t=0;
-try{best=parseInt(localStorage.getItem('rumvagt_best'))||0}catch(e){}
+const loadBest=()=>{try{best=parseInt(localStorage.getItem('rumvagt_best_'+dk))||0}catch(e){best=0}};loadBest();
 let ship,aliens=[],form,shots=[],bombs=[],parts=[],ups=[],barriers=[],comet=null,banner=0,cool=0,alienCool=1,cometT=15;
 const stars=Array.from({length:140},()=>[Math.random(),Math.random(),Math.random()]);
 let AC=null;
@@ -41,7 +52,7 @@ const TYPES=[
  {k:'oje',col:'#7ff3ff',pts:20},
  {k:'bille',col:'#ffd23a',pts:10}
 ];
-function newGame(){score=0;lives=3;wave=1;ship={x:W/2,y:H-70,tx:W/2,pw:1,dbl:0,shield:false,inv:0,dead:0};startWave();state='play';closeOv()}
+function newGame(k){if(k){dk=k;D=DIFF[k];try{localStorage.setItem('rumvagt_diff',k)}catch(e){}}loadBest();score=0;lives=3;wave=1;ship={x:W/2,y:H-70,tx:W/2,pw:1,dbl:0,shield:false,inv:0,dead:0};startWave();state='play';closeOv()}
 function startWave(){
   const rows=Math.min(3+Math.floor((wave-1)/2),5),cols=10;
   aliens=[];for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const ty=TYPES[Math.min(r,2)===0?0:r<rows-1?1:2];aliens.push({r,c,alive:true,ty,ph:Math.random()*6})}
@@ -70,22 +81,22 @@ function update(dt){
       if(pw>=3){shots.push({x:ship.x,y:ship.y-18,vx:0},{x:ship.x-9,y:ship.y-12,vx:-70},{x:ship.x+9,y:ship.y-12,vx:70})}
       else if(pw===2){shots.push({x:ship.x-7,y:ship.y-14,vx:0},{x:ship.x+7,y:ship.y-14,vx:0})}
       else shots.push({x:ship.x,y:ship.y-18,vx:0});
-      cool=pw>=4?.1:.15;snd(880,.06,'square',.02,440)}
+      cool=pw>=4?D.cool*.65:D.cool;snd(880,.06,'square',.02,440)}
   }
   for(const s of shots){s.y-=680*dt;s.x+=(s.vx||0)*dt}shots=shots.filter(s=>s.y>-10&&s.x>-10&&s.x<W+10);
   // formation
   const alive=aliens.filter(a=>a.alive);
   if(!alive.length){wave++;startWave();[523,659,784].forEach((f,i)=>setTimeout(()=>snd(f,.18,'triangle',.05),i*100));return}
   if(banner<=0){
-    const speed=(17+wave*3.5)*(1+(1-alive.length/form.total)*2.6);
+    const speed=(D.sp+wave*D.spw)*(1+(1-alive.length/form.total)*2.6);
     form.x+=form.dir*speed*dt;
     let minX=1e9,maxX=-1e9,maxY=0;for(const a of alive){minX=Math.min(minX,AX(a)-12);maxX=Math.max(maxX,AX(a)+12);maxY=Math.max(maxY,AY(a)+12)}
     if((form.dir>0&&maxX>W-6)||(form.dir<0&&minX<6)){form.dir=-form.dir;form.y+=14;snd(110,.06,'square',.03)}
     if(maxY>=ship.y-14){lives=0;ship.dead=1.2;boom(ship.x,ship.y,'#7ff3ff',40);noise(.6,.3)}
     for(const b of barriers)for(let i=b.length-1;i>=0;i--){const c=b[i];for(const a of alive)if(Math.abs(AX(a)-c.x-2)<13&&Math.abs(AY(a)-c.y-2)<12){b.splice(i,1);break}}
-    alienCool-=dt;if(alienCool<=0){alienCool=Math.max(.5,1.7-wave*.09)*(.5+Math.random());
+    alienCool-=dt;if(alienCool<=0){alienCool=Math.max(D.acMin,D.ac-wave*D.acw)*(.5+Math.random());
       const cols={};for(const a of alive)if(!cols[a.c]||a.r>cols[a.c].r)cols[a.c]=a;const shooters=Object.values(cols);const s=shooters[Math.floor(Math.random()*shooters.length)];
-      bombs.push({x:AX(s),y:AY(s)+12,v:150+wave*12,col:s.ty.col})}
+      bombs.push({x:AX(s),y:AY(s)+12,v:(155+wave*12)*D.bv,col:s.ty.col})}
     cometT-=dt;if(cometT<=0&&!comet){comet={x:-30,y:72,d:1};if(Math.random()<.5){comet.x=W+30;comet.d=-1}cometT=18+Math.random()*12}
   }
   if(comet){comet.x+=comet.d*90*dt;if(comet.x<-50||comet.x>W+50)comet=null}
@@ -93,7 +104,7 @@ function update(dt){
   // skud rammer
   for(const s of shots){if(s.hit)continue;
     for(const a of alive)if(a.alive&&Math.abs(s.x-AX(a))<12&&Math.abs(s.y-AY(a))<12){a.alive=false;s.hit=true;score+=a.ty.pts*Math.min(wave,5);boom(AX(a),AY(a),a.ty.col,18);noise(.18,.12);snd(300,.12,'sawtooth',.03,80);
-      if(Math.random()<.13)ups.push({x:AX(a),y:AY(a),k:Math.random()<.12?'L':Math.random()<.65?'D':'S'});break}
+      if(Math.random()<D.drop)ups.push({x:AX(a),y:AY(a),k:Math.random()<.12?'L':Math.random()<.65?'D':'S'});break}
     if(!s.hit&&comet&&Math.abs(s.x-comet.x)<16&&Math.abs(s.y-comet.y)<10){s.hit=true;const p=[100,200,300][Math.floor(Math.random()*3)];score+=p;boom(comet.x,comet.y,'#ffb02e',30);ups.push({x:comet.x,y:comet.y,k:Math.random()<.5?'D':'S'});comet=null;noise(.4,.2);banner=0}
     if(!s.hit)for(const b of barriers)for(let i=0;i<b.length;i++){const c=b[i];if(s.x>c.x-1&&s.x<c.x+6&&s.y>c.y&&s.y<c.y+6){b.splice(i,1);s.hit=true;break}}
   }
@@ -108,11 +119,14 @@ function update(dt){
   for(const u of ups){u.y+=90*dt;if(ship.dead<=0&&Math.abs(u.x-ship.x)<20&&Math.abs(u.y-ship.y)<18){u.got=true;
     if(u.k==='D'){if(ship.pw<3)ship.pw++;else ship.dbl=10}else if(u.k==='S')ship.shield=true;else lives++;[660,990,1320].forEach((f,i)=>setTimeout(()=>snd(f,.1,'triangle',.05),i*60))}}
   ups=ups.filter(u=>!u.got&&u.y<H+10);
-  if(score>best){best=score;try{localStorage.setItem('rumvagt_best',best)}catch(e){}}
+  if(score>best){best=score;try{localStorage.setItem('rumvagt_best_'+dk,best)}catch(e){}}
 }
+function menu(){state='start';const b=k=>{let v=0;try{v=parseInt(localStorage.getItem('rumvagt_best_'+k))||0}catch(e){}return v};
+  showOv(`<h2>Vælg sværhed</h2><p>Rumvæsnerne bliver hurtigere og skyder mere jo sværere det er.</p>${Object.entries(DIFF).map(([k,d])=>`<button data-k="${k}" class="${k===dk?'cur':''}">${d.navn}<small>Bedste: ${b(k)}</small></button>`).join('')}`,
+  ()=>$('ovb').querySelectorAll('[data-k]').forEach(x=>x.onclick=()=>newGame(x.dataset.k)));$('ov').classList.add('low')}
 function gameOver(){state='over';
-  showOv(`<h2>Spillet er slut</h2><p>Du nåede bølge ${wave} og fik ${score} point.<br>Bedste: ${best}</p><button id="o1">Spil igen</button>`,()=>$('o1').onclick=newGame)}
-function showOv(h,bind){$('ovb').innerHTML=h;$('ov').style.display='flex';bind&&bind()}
+  showOv(`<h2>Spillet er slut</h2><p>${D.navn} · bølge ${wave} · ${score} point<br>Bedste på ${D.navn.toLowerCase()}: ${best}</p><button id="o1">Spil igen</button><button id="o2" class="alt">Skift sværhed</button>`,()=>{$('o1').onclick=()=>newGame(dk);$('o2').onclick=menu})}
+function showOv(h,bind){$('ov').classList.remove('low');$('ovb').innerHTML=h;$('ov').style.display='flex';bind&&bind()}
 function closeOv(){$('ov').style.display='none'}
 
 /* ---------- tegning ---------- */
@@ -164,17 +178,16 @@ function draw(){
     ctx.font='800 13px ui-rounded,system-ui,sans-serif';ctx.textBaseline='top';ctx.textAlign='left';ctx.fillStyle='#c3c9ff';ctx.fillText('POINT',14,46);ctx.fillText('BEDSTE',120,46);
     ctx.font='900 18px ui-rounded,system-ui,sans-serif';ctx.fillStyle='#fff';ctx.fillText(score,14,62);ctx.fillText(best,120,62);
     for(let i=0;i<Math.min(lives,5);i++){ctx.save();ctx.translate(W-24-i*20,H-22);ctx.scale(.45,.45);ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(0,-18);ctx.quadraticCurveTo(9,-6,8,13);ctx.lineTo(-8,13);ctx.quadraticCurveTo(-9,-6,0,-18);ctx.fill();ctx.restore()}
-    ctx.font='700 12px ui-rounded,system-ui,sans-serif';ctx.fillStyle='#c3c9ff';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText('Bølge '+wave,14,H-22);
-    ctx.fillStyle='#ffd23a';ctx.fillText('Våben '+'★'.repeat(ship.pw)+'☆'.repeat(3-ship.pw)+(ship.dbl>0?'  Turbo '+Math.ceil(ship.dbl):''),90,H-22)
+    ctx.font='700 12px ui-rounded,system-ui,sans-serif';ctx.fillStyle='#c3c9ff';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(D.navn+' · bølge '+wave,14,H-22);
+    ctx.fillStyle='#ffd23a';ctx.fillText(''+'★'.repeat(ship.pw)+'☆'.repeat(3-ship.pw)+(ship.dbl>0?'  Turbo '+Math.ceil(ship.dbl):''),130,H-22)
     ctx.fillStyle='rgba(127,243,255,.25)';ctx.fillRect(0,H-38,W,1);
     if(banner>0){ctx.globalAlpha=Math.min(1,banner*2);ctx.textAlign='center';ctx.font='900 34px ui-rounded,system-ui,sans-serif';ctx.fillStyle='#fff';ctx.shadowColor='#7ff3ff';ctx.shadowBlur=20;ctx.fillText('BØLGE '+wave,W/2,H/2);ctx.shadowBlur=0;ctx.globalAlpha=1}
   }else{
-    ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='900 44px ui-rounded,system-ui,sans-serif';ctx.fillStyle='#fff';ctx.shadowColor='#7ff3ff';ctx.shadowBlur=24;ctx.fillText('RUMVAGTEN',W/2,170);ctx.shadowBlur=0;
-    const demo=[0,1,2].map(i=>({ty:TYPES[i],ph:t*3+i}));demo.forEach((a,i)=>{drawAlien(a,W/2-80,250+i*44);ctx.font='700 15px ui-rounded,system-ui,sans-serif';ctx.fillStyle='#c3c9ff';ctx.textAlign='left';ctx.fillText('= '+a.ty.pts+' point',W/2-56,250+i*44)});
-    ctx.textAlign='center';drawComet({x:W/2-80,y:388,d:1});ctx.fillStyle='#c3c9ff';ctx.textAlign='left';ctx.fillText('= bonus + gave',W/2-56,388);
-    ctx.textAlign='center';ctx.font='700 15px ui-rounded,system-ui,sans-serif';ctx.fillStyle='#fff';ctx.fillText('Træk fingeren for at flyve.',W/2,450);ctx.fillText('Skibet skyder, mens du rører skærmen.',W/2,472);
-    ctx.globalAlpha=.6+.4*Math.sin(t*4);ctx.font='900 22px ui-rounded,system-ui,sans-serif';ctx.fillStyle='#7ff3ff';ctx.fillText('TRYK FOR AT STARTE',W/2,540);ctx.globalAlpha=1;
-    if(best){ctx.font='700 14px ui-rounded,system-ui,sans-serif';ctx.fillStyle='#c3c9ff';ctx.fillText('Bedste: '+best,W/2,580)}
+    ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='900 44px ui-rounded,system-ui,sans-serif';ctx.fillStyle='#fff';ctx.shadowColor='#7ff3ff';ctx.shadowBlur=24;ctx.fillText('RUMVAGTEN',W/2,110);ctx.shadowBlur=0;
+    const demo=[0,1,2].map(i=>({ty:TYPES[i],ph:t*3+i}));demo.forEach((a,i)=>{drawAlien(a,W/2-80,170+i*40);ctx.font='700 15px ui-rounded,system-ui,sans-serif';ctx.fillStyle='#c3c9ff';ctx.textAlign='left';ctx.fillText('= '+a.ty.pts+' point',W/2-56,170+i*40)});
+    ctx.textAlign='center';drawComet({x:W/2-80,y:292,d:1});ctx.fillStyle='#c3c9ff';ctx.textAlign='left';ctx.fillText('= bonus + gave',W/2-56,292);
+    ctx.textAlign='center';ctx.font='700 15px ui-rounded,system-ui,sans-serif';ctx.fillStyle='#fff';ctx.fillText('Træk fingeren for at flyve.',W/2,336);ctx.fillText('Skibet skyder, mens du rører skærmen.',W/2,358);
+    
   }
 }
 
@@ -182,14 +195,14 @@ function draw(){
 function audio(){try{if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}}
 const toX=cx=>(cx-ox)/sc;
 function onTouch(e){if(e.target.closest&&e.target.closest('#ov,#home'))return;e.preventDefault();
-  if(e.type==='touchstart'){audio();if(state==='start'){newGame();return}}
+  if(e.type==='touchstart'){audio();if(state==='start')return}
   inp.touch=e.touches.length?toX(e.touches[e.touches.length-1].clientX):null}
 for(const ev of ['touchstart','touchmove','touchend','touchcancel'])document.addEventListener(ev,onTouch,{passive:false});
 let md=false;
-document.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||e.target.closest('#ov,#home'))return;audio();if(state==='start'){newGame();return}md=true;inp.touch=toX(e.clientX)});
+document.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||e.target.closest('#ov,#home'))return;audio();if(state==='start')return;md=true;inp.touch=toX(e.clientX)});
 document.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&md)inp.touch=toX(e.clientX)});
 document.addEventListener('pointerup',e=>{if(e.pointerType==='mouse'){md=false;inp.touch=null}});
-addEventListener('keydown',e=>{audio();if(state==='start'&&(e.key===' '||e.key==='Enter')){newGame();return}
+addEventListener('keydown',e=>{audio();if(state==='start'&&(e.key===' '||e.key==='Enter')){newGame(dk);return}
   if(e.key==='ArrowLeft'||e.key==='a')inp.l=true;else if(e.key==='ArrowRight'||e.key==='d')inp.r=true;else if(e.key===' '){e.preventDefault();inp.fire=true}});
 addEventListener('keyup',e=>{if(e.key==='ArrowLeft'||e.key==='a')inp.l=false;else if(e.key==='ArrowRight'||e.key==='d')inp.r=false;else if(e.key===' ')inp.fire=false});
 const clear=()=>{inp.l=inp.r=inp.fire=false;inp.touch=null};addEventListener('blur',clear);document.addEventListener('visibilitychange',clear);
@@ -197,7 +210,7 @@ const clear=()=>{inp.l=inp.r=inp.fire=false;inp.touch=null};addEventListener('bl
 function resize(){cw=innerWidth;ch=innerHeight;dpr=Math.min(devicePixelRatio||1,3);
   cv.width=Math.round(cw*dpr);cv.height=Math.round(ch*dpr);cv.style.width=cw+'px';cv.style.height=ch+'px';
   sc=Math.min(cw/W,ch/H);ox=(cw-W*sc)/2;oy=(ch-H*sc)/2}
-addEventListener('resize',resize);resize();
+addEventListener('resize',resize);resize();menu();
 let last=performance.now();
 function loop(now){const dt=Math.min((now-last)/1000,.05);last=now;update(dt);draw();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
