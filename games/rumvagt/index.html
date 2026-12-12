@@ -41,7 +41,7 @@ const TYPES=[
  {k:'oje',col:'#7ff3ff',pts:20},
  {k:'bille',col:'#ffd23a',pts:10}
 ];
-function newGame(){score=0;lives=3;wave=1;ship={x:W/2,y:H-70,tx:W/2,dbl:0,shield:false,inv:0,dead:0};startWave();state='play';closeOv()}
+function newGame(){score=0;lives=3;wave=1;ship={x:W/2,y:H-70,tx:W/2,pw:1,dbl:0,shield:false,inv:0,dead:0};startWave();state='play';closeOv()}
 function startWave(){
   const rows=Math.min(3+Math.floor((wave-1)/2),5),cols=10;
   aliens=[];for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const ty=TYPES[Math.min(r,2)===0?0:r<rows-1?1:2];aliens.push({r,c,alive:true,ty,ph:Math.random()*6})}
@@ -65,22 +65,25 @@ function update(dt){
     if(inp.touch!==null)ship.tx=inp.touch;else{if(inp.l)ship.tx=ship.x-300*dt;if(inp.r)ship.tx=ship.x+300*dt;if(!inp.l&&!inp.r)ship.tx=ship.x}
     ship.tx=Math.max(20,Math.min(W-20,ship.tx));ship.x+=(ship.tx-ship.x)*Math.min(1,dt*14);
     if(ship.inv>0)ship.inv-=dt;if(ship.dbl>0)ship.dbl-=dt;
-    cool-=dt;if((inp.fire||inp.touch!==null)&&cool<=0&&banner<=0&&shots.length<(ship.dbl>0?6:3)){
-      if(ship.dbl>0){shots.push({x:ship.x-9,y:ship.y-14},{x:ship.x+9,y:ship.y-14});cool=.26}else{shots.push({x:ship.x,y:ship.y-18});cool=.36}
-      snd(880,.08,'square',.025,440)}
+    cool-=dt;if((inp.fire||inp.touch!==null)&&cool<=0&&banner<=0&&shots.length<24){
+      const pw=ship.pw+(ship.dbl>0?1:0);
+      if(pw>=3){shots.push({x:ship.x,y:ship.y-18,vx:0},{x:ship.x-9,y:ship.y-12,vx:-70},{x:ship.x+9,y:ship.y-12,vx:70})}
+      else if(pw===2){shots.push({x:ship.x-7,y:ship.y-14,vx:0},{x:ship.x+7,y:ship.y-14,vx:0})}
+      else shots.push({x:ship.x,y:ship.y-18,vx:0});
+      cool=pw>=4?.1:.15;snd(880,.06,'square',.02,440)}
   }
-  for(const s of shots)s.y-=520*dt;shots=shots.filter(s=>s.y>-10);
+  for(const s of shots){s.y-=680*dt;s.x+=(s.vx||0)*dt}shots=shots.filter(s=>s.y>-10&&s.x>-10&&s.x<W+10);
   // formation
   const alive=aliens.filter(a=>a.alive);
   if(!alive.length){wave++;startWave();[523,659,784].forEach((f,i)=>setTimeout(()=>snd(f,.18,'triangle',.05),i*100));return}
   if(banner<=0){
-    const speed=(22+wave*4)*(1+(1-alive.length/form.total)*2.6);
+    const speed=(17+wave*3.5)*(1+(1-alive.length/form.total)*2.6);
     form.x+=form.dir*speed*dt;
     let minX=1e9,maxX=-1e9,maxY=0;for(const a of alive){minX=Math.min(minX,AX(a)-12);maxX=Math.max(maxX,AX(a)+12);maxY=Math.max(maxY,AY(a)+12)}
     if((form.dir>0&&maxX>W-6)||(form.dir<0&&minX<6)){form.dir=-form.dir;form.y+=14;snd(110,.06,'square',.03)}
     if(maxY>=ship.y-14){lives=0;ship.dead=1.2;boom(ship.x,ship.y,'#7ff3ff',40);noise(.6,.3)}
     for(const b of barriers)for(let i=b.length-1;i>=0;i--){const c=b[i];for(const a of alive)if(Math.abs(AX(a)-c.x-2)<13&&Math.abs(AY(a)-c.y-2)<12){b.splice(i,1);break}}
-    alienCool-=dt;if(alienCool<=0){alienCool=Math.max(.35,1.4-wave*.1)*(.5+Math.random());
+    alienCool-=dt;if(alienCool<=0){alienCool=Math.max(.5,1.7-wave*.09)*(.5+Math.random());
       const cols={};for(const a of alive)if(!cols[a.c]||a.r>cols[a.c].r)cols[a.c]=a;const shooters=Object.values(cols);const s=shooters[Math.floor(Math.random()*shooters.length)];
       bombs.push({x:AX(s),y:AY(s)+12,v:150+wave*12,col:s.ty.col})}
     cometT-=dt;if(cometT<=0&&!comet){comet={x:-30,y:72,d:1};if(Math.random()<.5){comet.x=W+30;comet.d=-1}cometT=18+Math.random()*12}
@@ -90,7 +93,7 @@ function update(dt){
   // skud rammer
   for(const s of shots){if(s.hit)continue;
     for(const a of alive)if(a.alive&&Math.abs(s.x-AX(a))<12&&Math.abs(s.y-AY(a))<12){a.alive=false;s.hit=true;score+=a.ty.pts*Math.min(wave,5);boom(AX(a),AY(a),a.ty.col,18);noise(.18,.12);snd(300,.12,'sawtooth',.03,80);
-      if(Math.random()<.08)ups.push({x:AX(a),y:AY(a),k:Math.random()<.15?'L':Math.random()<.55?'D':'S'});break}
+      if(Math.random()<.13)ups.push({x:AX(a),y:AY(a),k:Math.random()<.12?'L':Math.random()<.65?'D':'S'});break}
     if(!s.hit&&comet&&Math.abs(s.x-comet.x)<16&&Math.abs(s.y-comet.y)<10){s.hit=true;const p=[100,200,300][Math.floor(Math.random()*3)];score+=p;boom(comet.x,comet.y,'#ffb02e',30);ups.push({x:comet.x,y:comet.y,k:Math.random()<.5?'D':'S'});comet=null;noise(.4,.2);banner=0}
     if(!s.hit)for(const b of barriers)for(let i=0;i<b.length;i++){const c=b[i];if(s.x>c.x-1&&s.x<c.x+6&&s.y>c.y&&s.y<c.y+6){b.splice(i,1);s.hit=true;break}}
   }
@@ -100,10 +103,10 @@ function update(dt){
     for(const br of barriers)for(let i=0;i<br.length;i++){const c=br[i];if(b.x>c.x-2&&b.x<c.x+7&&b.y>c.y&&b.y<c.y+6){br.splice(i,1);if(br[i]&&Math.random()<.5)br.splice(i,1);b.hit=true;break}}
     if(!b.hit&&ship.dead<=0&&ship.inv<=0&&Math.abs(b.x-ship.x)<15&&Math.abs(b.y-ship.y)<14){b.hit=true;
       if(ship.shield){ship.shield=false;ship.inv=1;snd(600,.3,'sine',.05,200)}
-      else{lives--;ship.dead=1.4;ship.dbl=0;boom(ship.x,ship.y,'#7ff3ff',40);noise(.6,.3);buzz(180)}}}
+      else{lives--;ship.dead=1.4;ship.dbl=0;ship.pw=Math.max(1,ship.pw-1);boom(ship.x,ship.y,'#7ff3ff',40);noise(.6,.3);buzz(180)}}}
   bombs=bombs.filter(b=>!b.hit&&b.y<H+10);
   for(const u of ups){u.y+=90*dt;if(ship.dead<=0&&Math.abs(u.x-ship.x)<20&&Math.abs(u.y-ship.y)<18){u.got=true;
-    if(u.k==='D')ship.dbl=10;else if(u.k==='S')ship.shield=true;else lives++;[660,990,1320].forEach((f,i)=>setTimeout(()=>snd(f,.1,'triangle',.05),i*60))}}
+    if(u.k==='D'){if(ship.pw<3)ship.pw++;else ship.dbl=10}else if(u.k==='S')ship.shield=true;else lives++;[660,990,1320].forEach((f,i)=>setTimeout(()=>snd(f,.1,'triangle',.05),i*60))}}
   ups=ups.filter(u=>!u.got&&u.y<H+10);
   if(score>best){best=score;try{localStorage.setItem('rumvagt_best',best)}catch(e){}}
 }
@@ -140,7 +143,7 @@ function drawComet(c){ctx.save();ctx.translate(c.x,c.y);
   ctx.shadowColor='#ffb02e';ctx.shadowBlur=14;ctx.fillStyle='#ffe9a0';ctx.beginPath();ctx.arc(0,0,9,0,7);ctx.fill();ctx.shadowBlur=0;ctx.fillStyle='#c97a2a';ctx.beginPath();ctx.arc(-2,-2,2,0,7);ctx.arc(3,2,1.5,0,7);ctx.fill();ctx.restore()}
 function drawUp(u){const col={D:'#ffd23a',S:'#7ff3ff',L:'#ff4d6a'}[u.k];ctx.save();ctx.translate(u.x,u.y);ctx.rotate(Math.sin(t*4)*.2);
   ctx.shadowColor=col;ctx.shadowBlur=12;ctx.fillStyle=col;ctx.beginPath();ctx.arc(0,0,9,0,7);ctx.fill();ctx.shadowBlur=0;ctx.fillStyle='#0a0c24';ctx.font='900 11px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
-  ctx.fillText(u.k==='D'?'2×':u.k==='S'?'◯':'♥',0,1);ctx.restore()}
+  ctx.fillText(u.k==='D'?'★':u.k==='S'?'◯':'♥',0,1);ctx.restore()}
 function draw(){
   ctx.setTransform(1,0,0,1,0,0);
   const PW=cv.width,PH=cv.height,g=ctx.createRadialGradient(PW*.3,PH*.25,10,PW*.5,PH*.5,Math.max(PW,PH));g.addColorStop(0,'#1c1650');g.addColorStop(.5,'#0d1035');g.addColorStop(1,'#05061a');ctx.fillStyle=g;ctx.fillRect(0,0,PW,PH);
@@ -162,7 +165,7 @@ function draw(){
     ctx.font='900 18px ui-rounded,system-ui,sans-serif';ctx.fillStyle='#fff';ctx.fillText(score,14,62);ctx.fillText(best,120,62);
     for(let i=0;i<Math.min(lives,5);i++){ctx.save();ctx.translate(W-24-i*20,H-22);ctx.scale(.45,.45);ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(0,-18);ctx.quadraticCurveTo(9,-6,8,13);ctx.lineTo(-8,13);ctx.quadraticCurveTo(-9,-6,0,-18);ctx.fill();ctx.restore()}
     ctx.font='700 12px ui-rounded,system-ui,sans-serif';ctx.fillStyle='#c3c9ff';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText('Bølge '+wave,14,H-22);
-    if(ship.dbl>0){ctx.fillStyle='#ffd23a';ctx.fillText('2× skud '+Math.ceil(ship.dbl),90,H-22)}
+    ctx.fillStyle='#ffd23a';ctx.fillText('Våben '+'★'.repeat(ship.pw)+'☆'.repeat(3-ship.pw)+(ship.dbl>0?'  Turbo '+Math.ceil(ship.dbl):''),90,H-22)
     ctx.fillStyle='rgba(127,243,255,.25)';ctx.fillRect(0,H-38,W,1);
     if(banner>0){ctx.globalAlpha=Math.min(1,banner*2);ctx.textAlign='center';ctx.font='900 34px ui-rounded,system-ui,sans-serif';ctx.fillStyle='#fff';ctx.shadowColor='#7ff3ff';ctx.shadowBlur=20;ctx.fillText('BØLGE '+wave,W/2,H/2);ctx.shadowBlur=0;ctx.globalAlpha=1}
   }else{
