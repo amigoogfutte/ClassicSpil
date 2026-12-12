@@ -19,5 +19,12 @@
     "tekst": "Løb gennem eng, skov, ørken, guldmine, slot og sne. Find de hemmelige brønde.",
     "farve": "#6ec6ff",
     "tilføjet": "2026-12-12"
+  },
+  {
+    "id": "bombebo",
+    "navn": "Bombe-Bo",
+    "tekst": "Læg bomber, spræng kasserne og find døren, når alle monstrene er væk.",
+    "farve": "#7cc95a",
+    "tilføjet": "2026-12-12"
   }
 ]
