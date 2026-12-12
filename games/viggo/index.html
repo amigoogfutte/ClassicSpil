@@ -247,21 +247,33 @@ function draw(){
 
 /* ---------- styring ---------- */
 function audio(){try{if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}}
-const padPtrs=new Map();
-function padUpdate(){let l=false,r=false;const rc=$('pad').getBoundingClientRect(),mid=rc.left+rc.width/2;
-  for(const x of padPtrs.values()){if(x<mid)l=true;else r=true}keys.l=l;keys.r=r;$('pl').classList.toggle('on',l);$('pr').classList.toggle('on',r)}
-const pad=$('pad');
-pad.addEventListener('pointerdown',e=>{e.preventDefault();audio();try{pad.setPointerCapture(e.pointerId)}catch(x){}padPtrs.set(e.pointerId,e.clientX);padUpdate()});
-pad.addEventListener('pointermove',e=>{if(padPtrs.has(e.pointerId)){padPtrs.set(e.pointerId,e.clientX);padUpdate()}});
-for(const ev of ['pointerup','pointercancel','lostpointercapture'])pad.addEventListener(ev,e=>{padPtrs.delete(e.pointerId);padUpdate()});
-const jb=$('jump');let jPtr=new Set();
-jb.addEventListener('pointerdown',e=>{e.preventDefault();audio();try{jb.setPointerCapture(e.pointerId)}catch(x){}jPtr.add(e.pointerId);if(!keys.j)jumpEdge=true;keys.j=true;jb.classList.add('on')});
-for(const ev of ['pointerup','pointercancel','lostpointercapture'])jb.addEventListener(ev,e=>{jPtr.delete(e.pointerId);if(!jPtr.size){keys.j=false;jb.classList.remove('on')}});
+// Berøring: læser altid de fingre, der rører skærmen lige nu, så en knap aldrig kan "hænge"
+function setKeys(l,r,j){if(j&&!keys.j)jumpEdge=true;keys.l=l;keys.r=r;keys.j=j;
+  $('pl').classList.toggle('on',l);$('pr').classList.toggle('on',r);$('jump').classList.toggle('on',j)}
+function grow(rc,m){return{l:rc.left-m,r:rc.right+m,t:rc.top-m,b:rc.bottom+m}}
+const inR=(q,x,y)=>x>=q.l&&x<=q.r&&y>=q.t&&y<=q.b;
+function readTouches(list){
+  const pr=$('pad').getBoundingClientRect(),P=grow(pr,30),J=grow($('jump').getBoundingClientRect(),30),mid=pr.left+pr.width/2;
+  let l=false,r=false,j=false;
+  for(const t of list){const x=t.clientX,y=t.clientY;
+    if(inR(J,x,y))j=true;else if(inR(P,x,y)){if(x<mid)l=true;else r=true}}
+  setKeys(l,r,j);
+}
+function onTouch(e){
+  if(e.target.closest&&e.target.closest('#ov,#home'))return;
+  e.preventDefault();if(e.type==='touchstart')audio();readTouches(e.touches);
+}
+for(const ev of ['touchstart','touchmove','touchend','touchcancel'])document.addEventListener(ev,onTouch,{passive:false});
+// Mus (computer)
+let mouseDown=false;
+document.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')return;audio();mouseDown=true;readTouches([e])});
+document.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&mouseDown)readTouches([e])});
+document.addEventListener('pointerup',e=>{if(e.pointerType==='mouse'){mouseDown=false;readTouches([])}});
 const KM={ArrowLeft:'l',a:'l',ArrowRight:'r',d:'r',ArrowUp:'j',w:'j',' ':'j',z:'j'};
 addEventListener('keydown',e=>{const k=KM[e.key];if(!k)return;e.preventDefault();audio();if(k==='j'&&!keys.j)jumpEdge=true;keys[k]=true});
 addEventListener('keyup',e=>{const k=KM[e.key];if(k)keys[k]=false});
-document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
-addEventListener('blur',()=>{keys.l=keys.r=keys.j=false;padPtrs.clear();padUpdate()});
+addEventListener('blur',()=>setKeys(false,false,false));
+document.addEventListener('visibilitychange',()=>setKeys(false,false,false));
 
 function resize(){
   const W=innerWidth,H=innerHeight;portrait=H>W*1.05;document.body.classList.toggle('port',portrait);dpr=Math.min(devicePixelRatio||1,3);
