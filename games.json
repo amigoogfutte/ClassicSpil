@@ -47,5 +47,12 @@
     "tekst": "Læg de faldende klodser, så rækkerne bliver fyldt ud og forsvinder.",
     "farve": "#4a2e18",
     "tilføjet": "2026-12-13"
+  },
+  {
+    "id": "stogsloeber",
+    "navn": "Harehop",
+    "tekst": "Haren løber langs S-togssporene. Skift spor, hop og glid under, og saml mønter.",
+    "farve": "#7ec8f0",
+    "tilføjet": "2026-12-13"
   }
 ]
