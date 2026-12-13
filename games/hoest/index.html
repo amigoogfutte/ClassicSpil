@@ -68,7 +68,7 @@ const NAME={mej:'Mejetærsker',trak:'Traktor',mol:'Mølle',silo:'Større kornsil
 const ICON={mej:'🌾',trak:'🚜',mol:'🏭',silo:'🛢️',lager:'🏚️',last:'🚚',mark:'🟫'};
 const INFO={mej:'Høster modne marker',trak:'Kører korn hjem',mol:'Maler korn til mel',silo:'+60 t korn',lager:'+40 t mel',last:'Kører mel ud',mark:'Mere korn'};
 let G;
-function fresh(){return{money:600,stars:5,korn:0,mel:0,silo:60,lager:40,fields:[],mej:[],trak:[],mol:1,last:[],orders:[],orderT:6,served:0,missed:0,day:0,bought:{mej:1,trak:1,mol:1,silo:0,lager:0,last:1,mark:3},earned:0}}
+function fresh(){return{money:600,stars:5,korn:0,mel:0,silo:60,lager:40,fields:[],mej:[],trak:[],mol:1,last:[],orders:[],orderT:3,served:0,missed:0,day:0,bought:{mej:1,trak:1,mol:1,silo:0,lager:0,last:1,mark:3},earned:0}}
 function newGame(){G=fresh();for(let i=0;i<3;i++)addField(i===0?.95:i===1?.6:.3);G.mej.push(mkMej());G.trak.push(mkTrak());G.last.push(mkLast());paused=false;closeOv();save()}
 function addField(g){const i=G.fields.length;G.fields.push({i,grow:g||0,yield:0,pile:0,ripeT:0,busy:null})}
 const mkMej=()=>({st:'idle',f:null,t:0,x:120,y:150});
@@ -104,9 +104,9 @@ function sim(dt){
   let milling=0;const room=G.lager-G.mel;const cap=G.mol*MILLR*dt;const a=Math.min(cap,G.korn,Math.max(0,room));G.korn-=a;G.mel+=a;milling=a>0?1:0;G.milling=milling;G.millBlocked=room<=0.01&&G.korn>0.5;
   // ordrer
   G.orderT-=dt;
-  if(G.orderT<=0){const lvl=Math.min(1,T/900);const c=CUST[Math.floor(Math.random()*CUST.length)];const q=Math.round(8+Math.random()*(10+lvl*22));
-    const dl=Math.round(70+q*2.2-lvl*20+Math.random()*25);G.orders.push({id:Math.random(),ic:c[0],navn:c[1],q,dl,left:dl,deliv:0,assigned:0,price:Math.round(q*(14+lvl*4))});
-    G.orderT=Math.max(14,38-lvl*20)+Math.random()*15}
+  if(G.orderT<=0){const lvl=Math.min(1,T/300);const c=CUST[Math.floor(Math.random()*CUST.length)];const q=Math.round(8+Math.random()*(10+lvl*26));
+    const dl=Math.round(42+q*1.6-lvl*10+Math.random()*14);G.orders.push({id:Math.random(),ic:c[0],navn:c[1],q,dl,left:dl,deliv:0,assigned:0,price:Math.round(q*(14+lvl*4))});
+    G.orderT=Math.max(7,24-lvl*16)+Math.random()*8}
   for(const o of G.orders){o.left-=dt;if(o.left<=0&&!o.done){o.done='miss';G.stars--;G.missed++;toast(`${o.navn} fik ikke sit mel – ★ mistet`);beep(200,.4,'sawtooth')}}
   G.orders=G.orders.filter(o=>!o.done);
   if(G.stars<=0){gameOver();return}
@@ -182,7 +182,7 @@ function draw(){
   // by
   ctx.fillStyle='#d6dce4';rr(326,8,70,MH-16,12);ctx.fill();
   const shown=G.orders.slice().sort((a,b)=>a.left-b.left).slice(0,5);
-  shown.forEach((o,i)=>{const y=40+i*58;ctx.fillStyle=o.left<20?'#ffd2c8':'#fff';rr(336,y-20,52,40,8);ctx.fill();ctx.font='20px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(o.ic,362,y-4);
+  shown.forEach((o,i)=>{const y=40+i*58;const k=o.left/o.dl;ctx.fillStyle=k<.15?'#ff9a8a':k<.3?'#ffd2c8':'#fff';rr(336,y-20,52,40,8);ctx.fill();ctx.font='12px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(k>.55?'😊':k>.3?'😐':k>.15?'😠':'🤬',380,y-14);ctx.font='20px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(o.ic,362,y-4);
     ctx.fillStyle='#2d2a1e';ctx.font='900 9px system-ui';ctx.fillText(Math.round(o.deliv)+'/'+o.q+' t',362,y+13)});
   if(!shown.length){ctx.fillStyle='#7a8a9a';ctx.font='800 10px system-ui';ctx.textAlign='center';ctx.fillText('Byen',361,MH/2)}
   G.mej.forEach(drawCombine);G.trak.forEach(drawTractor);
@@ -201,8 +201,8 @@ function renderShop(force){const hot=new Set(problems().map(p=>p[0]));const key=
   $('shop').innerHTML=Object.keys(PRICE).map(k=>{const c=cost(k),dis=G.money<c||(k==='mark'&&G.fields.length>=8);
     return`<button class="buy ${hot.has(k)?'hot':''}" data-k="${k}" ${dis?'disabled':''}><span class="ic">${ICON[k]}</span><b>${NAME[k]}</b><small>${INFO[k]} · har ${cnt[k]}</small><span class="pr">${k==='mark'&&G.fields.length>=8?'Fuldt':c+' kr'}</span></button>`}).join('');
   $('shop').querySelectorAll('.buy').forEach(b=>b.onclick=()=>buy(b.dataset.k))}
-function renderOrders(){const os=G.orders.slice().sort((a,b)=>a.left-b.left);
-  $('orders').innerHTML=os.length?os.map(o=>`<div class="ord ${o.left<20?'late':''}"><span class="ic">${o.ic}</span><span><b>${o.navn}</b> <small>· ${o.q} t mel · ${o.price} kr</small></span><span class="tm">${Math.max(0,Math.ceil(o.left))} s</span><div class="bar"><i style="width:${o.deliv/o.q*100}%"></i><u style="width:${o.assigned/o.q*100}%"></u></div></div>`).join(''):'<div class="none">Ingen ordrer lige nu. Lav mel på lager, så du er klar.</div>'}
+function renderOrders(){const mood=o=>{const k=o.left/o.dl;return k>.55?'😊':k>.3?'😐':k>.15?'😠':'🤬'};const os=G.orders.slice().sort((a,b)=>a.left-b.left);
+  $('orders').innerHTML=os.length?os.map(o=>`<div class="ord ${o.left/o.dl<.3?'late':''}"><span class="ic">${o.ic}</span><span><b>${o.navn}</b> ${mood(o)} <small>· ${o.q} t mel · ${o.price} kr</small></span><span class="tm">${Math.max(0,Math.ceil(o.left))} s</span><div class="bar"><i style="width:${o.deliv/o.q*100}%"></i><u style="width:${o.assigned/o.q*100}%"></u></div></div>`).join(''):'<div class="none">Ingen ordrer lige nu. Lav mel på lager, så du er klar.</div>'}
 function hud(){$('money').textContent=Math.floor(G.money)+' kr';$('stars').textContent='★'.repeat(Math.max(0,G.stars))+'☆'.repeat(5-Math.max(0,G.stars));
   $('alert').innerHTML=problems().slice(0,3).map(p=>`<span>${p[1]}</span>`).join('')}
 let toastT;function toast(t){const el=$('toast');el.textContent=t;el.style.opacity=1;clearTimeout(toastT);toastT=setTimeout(()=>el.style.opacity=0,2200)}
