@@ -33,5 +33,12 @@
     "tekst": "Flyv dit rumskib og skyd rækkerne af rumvæsner ned, før de når jorden.",
     "farve": "#0d1035",
     "tilføjet": "2026-12-12"
+  },
+  {
+    "id": "skub",
+    "navn": "Skub",
+    "tekst": "Skub brikkerne på plads, til billedet er samlet. Fra 3×3 til 10×10.",
+    "farve": "#2b1d4a",
+    "tilføjet": "2026-12-13"
   }
 ]
