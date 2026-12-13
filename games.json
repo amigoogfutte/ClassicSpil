@@ -54,5 +54,12 @@
     "tekst": "Haren løber langs S-togssporene. Skift spor, hop og glid under, og saml mønter.",
     "farve": "#7ec8f0",
     "tilføjet": "2026-12-13"
+  },
+  {
+    "id": "hoest",
+    "navn": "Høstkæden",
+    "tekst": "Høst kornet, mal det til mel og lever til kunderne til tiden.",
+    "farve": "#5f9e3c",
+    "tilføjet": "2026-12-13"
   }
 ]
