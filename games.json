@@ -61,5 +61,12 @@
     "tekst": "Høst kornet, mal det til mel og lever til kunderne til tiden.",
     "farve": "#5f9e3c",
     "tilføjet": "2026-12-13"
+  },
+  {
+    "id": "stormfalk",
+    "navn": "Stormfalken",
+    "tekst": "Flyv helikopteren mod højre over kyst, ørken, by, bjerge og is. Skyd fjenden ned og besejr bossen på hver bane.",
+    "farve": "#2a2f7a",
+    "tilføjet": "2026-12-14"
   }
 ]
