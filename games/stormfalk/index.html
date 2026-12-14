@@ -18,6 +18,11 @@ canvas{position:fixed;inset:0;display:block}
 #bomb{position:fixed;right:calc(env(safe-area-inset-right) + 16px);bottom:calc(env(safe-area-inset-bottom) + 16px);width:76px;height:76px;border-radius:50%;border:2px solid rgba(255,255,255,.6);background:radial-gradient(circle at 35% 30%,rgba(255,190,110,.9),rgba(210,60,30,.85));color:#fff;font:inherit;font-weight:900;font-size:12px;letter-spacing:.5px;display:none;flex-direction:column;align-items:center;justify-content:center;z-index:5;box-shadow:0 4px 16px rgba(0,0,0,.4);text-shadow:0 1px 2px rgba(0,0,0,.5)}
 #bomb b{font-size:24px;line-height:1.05}
 #bomb.off{opacity:.3}
+#fire{position:fixed;right:calc(env(safe-area-inset-right) + 14px);bottom:calc(env(safe-area-inset-bottom) + 14px);width:96px;height:96px;border-radius:50%;border:3px solid rgba(255,255,255,.65);background:radial-gradient(circle at 35% 30%,rgba(255,240,150,.9),rgba(230,150,20,.85));color:#3a1a00;font:inherit;font-weight:900;font-size:15px;letter-spacing:.5px;display:none;align-items:center;justify-content:center;z-index:5;box-shadow:0 4px 16px rgba(0,0,0,.4);touch-action:none}
+#fire.on{transform:scale(.92);filter:brightness(1.25)}
+body.man #bomb{bottom:calc(env(safe-area-inset-bottom) + 124px);width:64px;height:64px;right:calc(env(safe-area-inset-right) + 30px)}
+body.man #bomb b{font-size:19px}body.man #bomb span{font-size:10px}
+.lbl{margin:10px 0 2px;color:#9fb3e8;font-size:13px;font-weight:700}
 #ov{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(4,8,20,.45);z-index:9;padding:calc(env(safe-area-inset-top) + 10px) calc(env(safe-area-inset-right) + 14px) calc(env(safe-area-inset-bottom) + 10px) calc(env(safe-area-inset-left) + 14px)}
 #ov>div{background:rgba(12,20,44,.88);border:2px solid rgba(120,190,255,.55);color:#fff;border-radius:24px;padding:18px 20px;width:100%;max-width:560px;max-height:100%;overflow:auto;text-align:center;box-shadow:0 0 50px rgba(60,140,255,.35);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 #ov h1{margin:0 0 4px;font-size:34px;letter-spacing:2px;background:linear-gradient(#fff,#ffd36a 55%,#ff8a3a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 8px rgba(255,140,60,.45))}
@@ -36,6 +41,7 @@ canvas{position:fixed;inset:0;display:block}
 <a id="home" class="tb" href="../../" aria-label="Tilbage til Spil">‹ Spil</a>
 <button id="pause" class="tb" aria-label="Pause">❚❚</button>
 <button id="bomb" aria-label="Bombe"><b>✸</b><span id="bn">BOMBE 2</span></button>
+<button id="fire" aria-label="Skyd">SKYD</button>
 <div id="ov"><div id="ovb"></div></div>
 <script>
 {
@@ -52,6 +58,9 @@ const DIFF={
  svaer:{navn:'Svær',bs:1.22,fire:1.4,spawn:1.2,hp:1.3,liv:3,bomb:2}};
 let dk='let';try{dk=localStorage.getItem('stormfalk_diff')||'let';if(!DIFF[dk])dk='let'}catch(e){}
 let D=DIFF[dk];
+let autoFire=true;try{autoFire=localStorage.getItem('stormfalk_skud')!=='manuel'}catch(e){}
+let fireDown=false;
+function setAuto(v){autoFire=v;try{localStorage.setItem('stormfalk_skud',v?'auto':'manuel')}catch(e){}document.body.classList.toggle('man',!v);fireDown=false;ui()}
 const getBest=k=>{try{return parseInt(localStorage.getItem('stormfalk_best_'+k))||0}catch(e){return 0}};
 let best=getBest(dk);
 
@@ -295,11 +304,11 @@ function update(dt){t+=dt;if(fadeDir){fade+=fadeDir*dt/.6;if(fade>=1){fade=1;fad
   if(P.dead>0){P.dead-=dt;if(P.dead<=0){if(lives>0){P.x=-40;P.y=H/2-40;P.tx=110;P.ty=P.y;P.inv=2.6;P.shield=0}else P.dead=99}}
   else{P.tx=clamp(P.tx,28,W*.72);P.ty=clamp(P.ty,28,GY-22);const mx=560*dt,vx=clamp(P.tx-P.x,-mx,mx),vy=clamp(P.ty-P.y,-mx,mx);P.x+=vx;P.y+=vy;
     P.tilt+=(clamp(vx/dt/560,-1,1)*.22-P.tilt)*Math.min(1,dt*8);if(P.inv>0)P.inv-=dt;
-    if(phase!=='clear'){P.cool-=dt;if(P.cool<=0){P.cool=.11;const x=P.x+30,y=P.y+4,w=P.wl;
+    if(phase!=='clear'){P.cool-=dt;if(P.cool<=0&&(autoFire||fireDown||keys[' ']||md)){P.cool=.11;const x=P.x+30,y=P.y+4,w=P.wl;
       if(w===1)pshot(x,y,0);else{pshot(x,y-4,0);pshot(x,y+4,0)}
       if(w>=3){pshot(x-8,y-2,-.14);pshot(x-8,y+2,.14)}if(w>=4)pshot(x+4,y,0);
       if(++shotN%2)snd(1500,.035,'square',.006,800)}
-      if(P.wl>=4){P.mc-=dt;if(P.mc<=0){P.mc=.6;missile(P.x,P.y+8,1);missile(P.x,P.y-4,-1)}}}}
+      if(P.wl>=4&&(autoFire||fireDown||keys[' ']||md)){P.mc-=dt;if(P.mc<=0){P.mc=.6;missile(P.x,P.y+8,1);missile(P.x,P.y-4,-1)}}}}
   // faser
   lvlT+=dt;phaseT+=dt;
   if(phase==='fly'){spawnT-=dt;supT-=dt;
@@ -497,22 +506,23 @@ function draw(){
 /* ---------- menuer ---------- */
 function menu(){state='menu';paused=false;lvl=0;loopN=0;buildLevel(0);P={x:200,y:150,tilt:0,dead:0,inv:0};en=[];eb=[];pb=[];ups=[];parts=[];boss=null;ui();
   const port=innerHeight>innerWidth;
-  showOv(`<h1>STORMFALKEN</h1><p>Flyv helikopteren mod højre og skyd fjenden ned. Træk med fingeren hvor som helst på skærmen for at styre – den skyder selv. Saml <b style="color:#ffb05a">V</b> for stærkere våben, <b style="color:#6ae0ff">S</b> for skjold og <b style="color:#ff7a8a">B</b> for bomber.</p>
-  <div class="row">${Object.entries(DIFF).map(([k,d])=>`<button data-k="${k}" class="${k===dk?'cur':''}">${d.navn}<small>Rekord: ${getBest(k)}</small></button>`).join('')}</div>
+  showOv(`<h1>STORMFALKEN</h1><p>Flyv helikopteren mod højre og skyd fjenden ned. Træk med fingeren hvor som helst på skærmen for at styre. Vælg om den skal skyde selv, eller om du vil holde SKYD-knappen nede. Saml <b style="color:#ffb05a">V</b> for stærkere våben, <b style="color:#6ae0ff">S</b> for skjold og <b style="color:#ff7a8a">B</b> for bomber.</p>
+  <div class="lbl" style="margin-top:0">Skud</div><div class="row"><button data-f="1" class="alt ${autoFire?'cur':''}">Auto<small>skyder selv</small></button><button data-f="0" class="alt ${autoFire?'':'cur'}">Manuel<small>hold SKYD-knappen</small></button></div><div class="lbl">Sværhed</div><div class="row">${Object.entries(DIFF).map(([k,d])=>`<button data-k="${k}" class="${k===dk?'cur':''}">${d.navn}<small>Rekord: ${getBest(k)}</small></button>`).join('')}</div>
   ${port?'<p class="hint">Tip: Vend telefonen på tværs for det store billede.</p>':''}`,
-  ()=>$('ovb').querySelectorAll('[data-k]').forEach(x=>x.onclick=()=>{audio();newGame(x.dataset.k)}))}
+  ()=>{$('ovb').querySelectorAll('[data-k]').forEach(x=>x.onclick=()=>{audio();newGame(x.dataset.k)});bindF(menu)})}
+function bindF(again){$('ovb').querySelectorAll('[data-f]').forEach(x=>x.onclick=()=>{setAuto(x.dataset.f==='1');again()})}
 function gameOver(){state='over';ui();const rek=score>=best&&score>0;
   showOv(`<h2>Spillet er slut</h2><p>${D.navn} · nåede bane ${lvl+1+loopN*5} (${L.navn})<br><b style="font-size:22px;color:#fff">${score} point</b><br>${rek?'<span style="color:#ffd36a">Ny rekord!</span>':'Rekord på '+D.navn.toLowerCase()+': '+best}</p><div class="row"><button id="o1">Spil igen</button><button id="o2" class="alt">Skift sværhed</button></div>`,()=>{$('o1').onclick=()=>newGame(dk);$('o2').onclick=menu})}
 function pauseGame(){if(state!=='play'||paused)return;paused=true;drag=null;for(const k in keys)keys[k]=false;
-  showOv(`<h2>Pause</h2><p>Bane ${lvl+1+loopN*5} · ${score} point</p><div class="row"><button id="o1">Fortsæt</button><button id="o2" class="alt">Afslut</button></div>`,()=>{$('o1').onclick=()=>{paused=false;closeOv();ui()};$('o2').onclick=menu});ui()}
+  showOv(`<h2>Pause</h2><p>Bane ${lvl+1+loopN*5} · ${score} point</p><div class="row"><button id="o1">Fortsæt</button><button id="o2" class="alt">Afslut</button></div><div class="lbl">Skud</div><div class="row"><button data-f="1" class="alt ${autoFire?'cur':''}">Auto<small>skyder selv</small></button><button data-f="0" class="alt ${autoFire?'':'cur'}">Manuel<small>hold SKYD-knappen</small></button></div>`,()=>{bindF(()=>{paused=false;pauseGame()});$('o1').onclick=()=>{paused=false;closeOv();ui()};$('o2').onclick=menu});ui()}
 function showOv(h,bind){$('ovb').innerHTML=h;$('ov').style.display='flex';bind&&bind()}
 function closeOv(){$('ov').style.display='none'}
-function ui(){const pl=state==='play'&&!paused;$('bomb').style.display=pl?'flex':'none';$('pause').style.display=pl?'flex':'none';bombUi()}
+function ui(){const pl=state==='play'&&!paused;$('bomb').style.display=pl?'flex':'none';$('fire').style.display=pl&&!autoFire?'flex':'none';if(!pl){fireDown=false;$('fire').classList.remove('on')}$('pause').style.display=pl?'flex':'none';bombUi()}
 let lastB=-1;function bombUi(){if(bombs===lastB)return;lastB=bombs;$('bn').textContent='BOMBE '+bombs;$('bomb').classList.toggle('off',!bombs)}
 
 /* ---------- styring ---------- */
 let drag=null;const SENS=1.35;
-const skip=e=>e.target.closest&&e.target.closest('#ov,#home,#pause,#bomb');
+const skip=e=>e.target.closest&&e.target.closest('#ov,#home,#pause,#bomb,#fire');
 function onTouch(e){if(skip(e))return;e.preventDefault();audio();if(state!=='play'||paused)return;
   if(e.type==='touchstart'){if(!drag){const c=e.changedTouches[0];drag={id:c.identifier,x:c.clientX,y:c.clientY}}}
   else if(e.type==='touchmove'){for(const c of e.changedTouches)if(drag&&c.identifier===drag.id){if(P.dead<=0){P.tx=clamp(P.tx+(c.clientX-drag.x)/sc*SENS,28,W*.72);P.ty=clamp(P.ty+(c.clientY-drag.y)/sc*SENS,28,GY-22)}drag.x=c.clientX;drag.y=c.clientY}}
@@ -522,13 +532,16 @@ let md=false;
 document.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||skip(e))return;audio();md=true});
 document.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&state==='play'&&!paused&&P.dead<=0){const r=(e.clientX-ox)/sc,q=(e.clientY-oy)/sc;P.tx=r;P.ty=q}});
 document.addEventListener('pointerup',e=>{if(e.pointerType==='mouse')md=false});
+{const f=$('fire'),on=e=>{e.preventDefault();e.stopPropagation();audio();fireDown=true;f.classList.add('on')},off=e=>{e.preventDefault();fireDown=false;f.classList.remove('on')};
+ f.addEventListener('touchstart',on,{passive:false});f.addEventListener('touchend',off,{passive:false});f.addEventListener('touchcancel',off,{passive:false});
+ f.addEventListener('mousedown',on);f.addEventListener('mouseup',off);f.addEventListener('mouseleave',off);f.addEventListener('contextmenu',e=>e.preventDefault())}
 $('bomb').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();audio();useBomb()});
 $('bomb').addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation()},{passive:false});
 $('pause').addEventListener('click',e=>{e.stopPropagation();pauseGame()});
-addEventListener('keydown',e=>{audio();keys[e.key]=true;if(e.key===' '||e.key==='b'){e.preventDefault();useBomb()}if(e.key==='p'||e.key==='Escape'){if(paused){paused=false;closeOv();ui()}else pauseGame()}});
+addEventListener('keydown',e=>{audio();keys[e.key]=true;if(e.key===' ')e.preventDefault();if(e.key==='b'||(e.key===' '&&autoFire))useBomb();if(e.key==='p'||e.key==='Escape'){if(paused){paused=false;closeOv();ui()}else pauseGame()}});
 addEventListener('keyup',e=>{keys[e.key]=false});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseGame()});
-addEventListener('blur',()=>{for(const k in keys)keys[k]=false;drag=null});
+addEventListener('blur',()=>{fireDown=false;for(const k in keys)keys[k]=false;drag=null});
 
 function resize(){cw=innerWidth;ch=innerHeight;dpr=Math.min(devicePixelRatio||1,2.5);
   cv.width=Math.round(cw*dpr);cv.height=Math.round(ch*dpr);cv.style.width=cw+'px';cv.style.height=ch+'px';
@@ -536,7 +549,7 @@ function resize(){cw=innerWidth;ch=innerHeight;dpr=Math.min(devicePixelRatio||1,
   try{safeL=Math.max(parseFloat(getComputedStyle($('probe')).paddingLeft)||0,0)-ox;safeL=Math.max(0,safeL)}catch(e){safeL=0}
   if(P){P.tx=clamp(P.tx||0,28,W*.72)}}
 addEventListener('resize',resize);addEventListener('orientationchange',()=>setTimeout(()=>{resize();if(state==='menu')menu()},250));
-resize();menu();
+resize();document.body.classList.toggle('man',!autoFire);menu();
 let last=performance.now();
 function loop(now){const dt=Math.min((now-last)/1000,.05);last=now;update(dt);draw();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
