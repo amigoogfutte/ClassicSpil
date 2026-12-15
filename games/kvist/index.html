@@ -345,15 +345,13 @@ cv.addEventListener('pointerdown',e=>{au();const [x,y]=toWorld(e.clientX,e.clien
  if(stage===2)return;});
 cv.addEventListener('pointermove',e=>{if(!ts||state!=='play')return;
  if(stage===2){P.ty=clamp(P.ty+(e.clientY-ts.ly)/S*1.4,40,360);ts.ly=e.clientY;return}
- const dy=e.clientY-ts.y;if(!ts.done&&dy<-28){ts.done=true;jump();P.holdJ=true}else if(!ts.done&&dy>28){ts.done=true;touchDuck=true;duck(true)}});
-const up=()=>{if(ts&&state==='play'&&stage!==2&&!ts.done){jump();P.holdJ=false}touchDuck=false;P.holdJ=false;ts=null};
+ const dy=e.clientY-ts.y;if(!ts.done&&dy<-22){ts.done=true;jump();P.holdJ=true}else if(!ts.done&&dy>22){ts.done=true;touchDuck=true;duck(true)}});
+const up=()=>{touchDuck=false;P.holdJ=false;ts=null};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
-/* tap = hop ved slip er for langsomt – hop straks ved tryk i øverste del, duk ved tryk i nederste */
-cv.addEventListener('pointerdown',e=>{if(state!=='play'||paused||stage===2)return;const [,y]=toWorld(e.clientX,e.clientY);if(y>GY-10){ts.done=true;touchDuck=true;duck(true)}else{ts.done=true;jump();P.holdJ=true}});
 /* ---------- overlays ---------- */
 function show(h){$('ovb').innerHTML=h;$('ov').style.display='flex'}
 function hideOv(){$('ov').style.display='none'}
-function showStart(){state='start';stage=0;dist=0;obs=[];coins=[];show(`<h2>Kvist og Mosekongen</h2><p>Mosekongen har fanget Kvists familie i et bur. Løb gennem skoven, kør gennem minen og svæv over søen – og vælg det rigtige reb til sidst!</p><div class="help">👆 <b>Tryk øverst</b> (eller stryg op) for at hoppe<br>👇 <b>Tryk nederst på jorden</b> (eller stryg ned) for at dukke dig<br>🍃 På svæveturen: <b>træk</b> op og ned<br>⌨️ Pile / mellemrum virker også</div><div class="row"><div><b>${best}</b>bedste guld</div></div><button class="g" id="go">Start</button>`);$('go').onclick=()=>{au();newGame()}}
+function showStart(){state='start';stage=0;dist=0;obs=[];coins=[];show(`<h2>Kvist og Mosekongen</h2><p>Mosekongen har fanget Kvists familie i et bur. Løb gennem skoven, kør gennem minen og svæv over søen – og vælg det rigtige reb til sidst!</p><div class="help">👆 <b>Stryg op</b> for at hoppe<br>👇 <b>Stryg ned</b> for at dukke dig (hold fingeren for at blive nede)<br>🍃 På svæveturen: <b>træk</b> op og ned<br>⌨️ Pile / mellemrum virker også</div><div class="row"><div><b>${best}</b>bedste guld</div></div><button class="g" id="go">Start</button>`);$('go').onclick=()=>{au();newGame()}}
 function showPause(){show(`<h2>Pause</h2><div class="row"><div><b>${gold}</b>guld</div><div><b>${lives}</b>liv</div></div><button class="g" id="rs">Fortsæt</button><button id="qt">Afslut</button>`);$('rs').onclick=()=>{paused=false;hideOv()};$('qt').onclick=()=>{paused=false;saveBest();showStart()}}
 function gameOver(){sfx.lose();const nb=gold>best;saveBest();show(`<h2>Kvist er træt</h2><p>Du kom til ${STAGES[stage].navn} i runde ${round+1}.</p><div class="row"><div><b>${gold}</b>guld</div><div><b>${best}</b>bedste${nb?' 🎉':''}</div></div><button class="g" id="ag">Prøv igen</button><button id="mn">Menu</button>`);$('ag').onclick=newGame;$('mn').onclick=showStart}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'&&!paused){paused=true;showPause()}});
