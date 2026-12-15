@@ -75,5 +75,26 @@
     "tekst": "Byt slik, så tre ens står på række. Lav striber, bomber og chokoladekugler gennem 60 baner.",
     "farve": "#9b2f7a",
     "tilføjet": "2026-12-15"
+  },
+  {
+    "id": "kvist",
+    "navn": "Kvist og Mosekongen",
+    "tekst": "Løb gennem skoven, kør i minevogn og svæv over søen. Hop, duk dig – og vælg det rigtige reb til sidst.",
+    "farve": "#2f6b3a",
+    "tilføjet": "2026-12-15"
+  },
+  {
+    "id": "flagehop",
+    "navn": "Flagehop",
+    "tekst": "Hop fra isflage til isflage med hvalrossen Valde, og få ungerne hjem i hullerne i isen.",
+    "farve": "#0d3a68",
+    "tilføjet": "2026-12-15"
+  },
+  {
+    "id": "pjokker",
+    "navn": "Pjokkerne",
+    "tekst": "Giv de små pjokker opgaver – grav, byg, bor, stop og svæv – så de når sikkert hjem. 10 baner.",
+    "farve": "#3a2a5e",
+    "tilføjet": "2026-12-15"
   }
 ]
