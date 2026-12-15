@@ -68,5 +68,12 @@
     "tekst": "Flyv helikopteren mod højre over kyst, ørken, by, bjerge og is. Skyd fjenden ned og besejr bossen på hver bane.",
     "farve": "#2a2f7a",
     "tilføjet": "2026-12-14"
+  },
+  {
+    "id": "slikstorm",
+    "navn": "Slikstorm",
+    "tekst": "Byt slik, så tre ens står på række. Lav striber, bomber og chokoladekugler gennem 60 baner.",
+    "farve": "#9b2f7a",
+    "tilføjet": "2026-12-15"
   }
 ]
