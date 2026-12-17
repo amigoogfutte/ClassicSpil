@@ -345,9 +345,9 @@ function drawPlayer(){
  const q=proj(P.x,P.y,dist),g=proj(P.x,0,dist);if(!q)return;const k=q[2];
  if(stage!==1){if(g){ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(g[0],g[1],k*.3*clamp(1-P.y/2,.4,1),k*.07,0,0,7);ctx.fill()}
   kvistBag(q[0],q[1],k,{run:P.run,air:P.y>0,duck:P.duck>0&&P.y<=0,squash:P.squash});return}
- // vippevogn bagfra
+ // vippevogn bagfra – 80 % gennemsigtig, så man kan se hvad der kommer
  const d=P.duck>0&&P.y<=0,lev=Math.sin(dist/2.2*Math.PI);
- ctx.save();ctx.translate(q[0],q[1]);ctx.rotate((P.x-laneX(0))*.05+(P.y>0?0:Math.sin(t*22)*.006));
+ ctx.save();ctx.globalAlpha=.2;ctx.translate(q[0],q[1]);ctx.rotate((P.x-laneX(0))*.05+(P.y>0?0:Math.sin(t*22)*.006));
  const u=k;
  // hjul og ramme
  ctx.fillStyle='#1e1e24';for(const sx of [-.48,.48]){rr(sx*u-u*.07,-u*.2,u*.14,u*.2,u*.03);ctx.fill()}
