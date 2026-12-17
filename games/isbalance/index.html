@@ -39,8 +39,8 @@ const rnd=i=>{const s=Math.sin(i*127.1+311.7)*43758.5453;return s-Math.floor(s)}
 const ease=(a,b,k)=>a+(b-a)*((1-Math.cos(k*Math.PI))/2);
 let W=0,H=0,dpr=1,HY=0,FEET=0,DROP=1,CAMH=900,F=1,CAMD=800;
 let state='start',paused=false,t=0,segs=[],parts=[],pops=[],lives=3,best=0,fishN=0,inv=0,shake=0,msg=null,bgX=0;
-let tilt=false,steerIn=0,fwdIn=0,pitch0=null,rawPitch=0;
-try{best=parseInt(localStorage.getItem('isb3_best'))||0;tilt=localStorage.getItem('isb_tilt')==='1'}catch(e){}
+let tilt=false,steerIn=0,fwdIn=0,pitch0=null,rawPitch=0,invS=false,invF=false;
+try{best=parseInt(localStorage.getItem('isb3_best'))||0;tilt=localStorage.getItem('isb_tilt')==='1';invS=localStorage.getItem('isb_invS')==='1';invF=localStorage.getItem('isb_invF')==='1'}catch(e){}
 const P={z:0,x:0,v:0,h:0,vh:0,air:false,st:'skate',ft:0,lean:0,run:0,wob:0};
 
 /* ---------- lyd ---------- */
@@ -207,25 +207,26 @@ addEventListener('keydown',e=>{au();if(KM[e.key]){keys[KM[e.key]]=true;e.prevent
 addEventListener('keyup',e=>{if(KM[e.key])keys[KM[e.key]]=false});
 // vip-styring: tyngdekraften regnes om til skærmens retning, så det virker både på langs og på højkant
 const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&'ontouchend' in document);
-addEventListener('devicemotion',e=>{if(!tilt)return;const a=e.accelerationIncludingGravity;if(!a||a.x==null)return;const sg=isIOS?1:-1,gx=a.x*sg,gy=a.y*sg,gz=a.z*sg;
+addEventListener('devicemotion',e=>{if(!tilt)return;const a=e.accelerationIncludingGravity;if(!a||a.x==null)return;const sg=-1,gx=a.x*sg,gy=a.y*sg,gz=a.z*sg;
  const ang=((screen.orientation&&screen.orientation.angle)??window.orientation??0)*Math.PI/180,sx=gx*Math.cos(ang)-gy*Math.sin(ang),sy=gx*Math.sin(ang)+gy*Math.cos(ang);
  const roll=Math.asin(clamp(sx/9.81,-1,1))*180/Math.PI;rawPitch=Math.atan2(-sy,-gz)*180/Math.PI;if(pitch0==null&&state==='play')pitch0=rawPitch;
- steerIn=clamp(roll/22,-1,1);fwdIn=pitch0==null?0:clamp((pitch0-rawPitch)/14,-1,1)});
+ let dp=pitch0==null?0:pitch0-rawPitch;dp=((dp+540)%360)-180;steerIn=clamp(roll/22,-1,1)*(invS?-1:1);fwdIn=clamp(dp/14,-1,1)*(invF?-1:1)});
 async function enableTilt(){try{if(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission){const r=await DeviceMotionEvent.requestPermission();if(r!=='granted')return false}return true}catch(e){return false}}
 /* ---------- menuer ---------- */
 function show(h){$('ovb').innerHTML=h;$('ov').style.display='flex'}function hideOv(){$('ov').style.display='none'}
 function tiltBtn(){return `<button class="${tilt?'on':'s'}" id="tl">${tilt?'📱 Vip-styring: TIL':'📱 Vip-styring: FRA'}</button>`}
-function hookTilt(again){$('tl').onclick=async()=>{au();if(!tilt){if(!await enableTilt()){alert('Telefonen gav ikke lov til at bruge bevægelse. Prøv igen og tryk Tillad.');return}}tilt=!tilt;try{localStorage.setItem('isb_tilt',tilt?'1':'0')}catch(e){}again()}}
+function invBtns(){return tilt?`<div style="display:flex;gap:8px"><button class="${invS?'on':'s'}" id="is" style="font-size:15px">↔️ Byt drej ${invS?'(byttet)':''}</button><button class="${invF?'on':'s'}" id="if" style="font-size:15px">↕️ Byt fart ${invF?'(byttet)':''}</button></div>`:''}
+function hookTilt(again){if($('is'))$('is').onclick=()=>{invS=!invS;try{localStorage.setItem('isb_invS',invS?'1':'0')}catch(e){}again()};if($('if'))$('if').onclick=()=>{invF=!invF;try{localStorage.setItem('isb_invF',invF?'1':'0')}catch(e){}again()};$('tl').onclick=async()=>{au();if(!tilt){if(!await enableTilt()){alert('Telefonen gav ikke lov til at bruge bevægelse. Prøv igen og tryk Tillad.');return}}tilt=!tilt;try{localStorage.setItem('isb_tilt',tilt?'1':'0')}catch(e){}again()}}
 function helpTxt(){return tilt?'📱 <b>Vip til højre/venstre</b> for at dreje<br>📱 <b>Vip frem</b> (toppen væk fra dig) for fart – <b>tilbage</b> for at bremse<br>🎯 Sådan som du holder telefonen, når du trykker Start, er "ligeud og rolig fart"':'👆 <b>Sæt fingeren et sted og træk</b>: til siden = drej, op = fart, ned = bremse<br>⌨️ Piletasterne virker også<br>📱 Slå <b>Vip-styring</b> til for at styre ved at vippe telefonen'}
-function showStart(){state='start';reset();state='start';show(`<h2>Isbalance</h2><p>Skøjt med pingvinen Pip ud over isbanen på havet – set bagfra. Kom uden om isbjergene, hop over vandet fra de orange hopkanter, og hold dig på isen!</p><div class="help">${helpTxt()}<br>🌊 Ud over kanten = plask<br>↪️ For stærkt i svingene = han glider ud<br>🐟 Saml fisk · 🧊 undgå isbjergene</div><div class="row"><div><b>${best}</b>rekord</div></div><button id="go">Start</button>${tiltBtn()}`);$('go').onclick=()=>{au();newGame()};hookTilt(showStart)}
-function showPause(){show(`<h2>Pause</h2><div class="row"><div><b>${Math.floor(P.z/100)}</b>meter</div><div><b>${fishN}</b>fisk</div></div><button id="rs">Fortsæt</button>${tilt?'<button class="s" id="cal">🎯 Nulstil vip – hold telefonen som du vil og tryk</button>':''}${tiltBtn()}<button class="s" id="qt">Afslut</button>`);
+function showStart(){state='start';reset();state='start';show(`<h2>Isbalance</h2><p>Skøjt med pingvinen Pip ud over isbanen på havet – set bagfra. Kom uden om isbjergene, hop over vandet fra de orange hopkanter, og hold dig på isen!</p><div class="help">${helpTxt()}<br>🌊 Ud over kanten = plask<br>↪️ For stærkt i svingene = han glider ud<br>🐟 Saml fisk · 🧊 undgå isbjergene</div><div class="row"><div><b>${best}</b>rekord</div></div><button id="go">Start</button>${tiltBtn()}${invBtns()}`);$('go').onclick=()=>{au();newGame()};hookTilt(showStart)}
+function showPause(){show(`<h2>Pause</h2><div class="row"><div><b>${Math.floor(P.z/100)}</b>meter</div><div><b>${fishN}</b>fisk</div></div><button id="rs">Fortsæt</button>${tilt?'<button class="s" id="cal">🎯 Nulstil vip – hold telefonen som du vil og tryk</button>':''}${tiltBtn()}${invBtns()}<button class="s" id="qt">Afslut</button>`);
  $('rs').onclick=()=>{paused=false;hideOv()};$('qt').onclick=()=>{paused=false;showStart()};if($('cal'))$('cal').onclick=()=>{pitch0=rawPitch;paused=false;hideOv()};hookTilt(showPause)}
 function gameOver(){const m=Math.floor(P.z/100),total=m+fishN*10,nb=total>best;if(nb){best=total;try{localStorage.setItem('isb3_best',best)}catch(e){}}
  show(`<h2>Plask!</h2><p>Pip skøjtede <b>${m} m</b> og fangede <b>${fishN}</b> fisk.</p><div class="row"><div><b>${total}</b>point</div><div><b>${best}</b>rekord${nb?' 🎉':''}</div></div><button id="ag">Prøv igen</button><button class="s" id="mn">Menu</button>`);$('ag').onclick=newGame;$('mn').onclick=showStart}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'&&!paused){paused=true;showPause()}});
 let last=performance.now();
 function loop(now){const dt=Math.min(.033,(now-last)/1000);last=now;update(dt);render();requestAnimationFrame(loop)}
-window.__isb={get s(){const s=segAt(P.z);return{state,lives,fishN,m:Math.floor(P.z/100),P:{z:P.z,x:P.x,v:P.v,h:P.h,air:P.air,st:P.st,wob:P.wob},seg:{k:s.k,hw:s.hw,curve:s.curve}}},keys,ahead:n=>segs.slice(Math.floor(P.z/SEG),Math.floor(P.z/SEG)+n).map(s=>({k:s.k,lip:s.lip?1:0,c:s.curve,hw:s.hw,b:s.spr.filter(o=>o.t==='berg'&&!o.got).map(o=>o.x)}))};
+window.__isb={get tin(){return[steerIn,fwdIn]},get s(){const s=segAt(P.z);return{state,lives,fishN,m:Math.floor(P.z/100),P:{z:P.z,x:P.x,v:P.v,h:P.h,air:P.air,st:P.st,wob:P.wob},seg:{k:s.k,hw:s.hw,curve:s.curve}}},keys,ahead:n=>segs.slice(Math.floor(P.z/SEG),Math.floor(P.z/SEG)+n).map(s=>({k:s.k,lip:s.lip?1:0,c:s.curve,hw:s.hw,b:s.spr.filter(o=>o.t==='berg'&&!o.got).map(o=>o.x)}))};
 showStart();requestAnimationFrame(loop);
 try{if('serviceWorker' in navigator&&isSecureContext)navigator.serviceWorker.register('../../sw.js',{scope:'../../'}).catch(()=>{})}catch(e){}
 }
