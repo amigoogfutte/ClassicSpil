@@ -96,5 +96,12 @@
     "tekst": "Giv de små pjokker opgaver – grav, byg, bor, stop og svæv – så de når sikkert hjem. 10 baner.",
     "farve": "#3a2a5e",
     "tilføjet": "2026-12-15"
+  },
+  {
+    "id": "isbalance",
+    "navn": "Isbalance",
+    "tekst": "Hjælp pingvinen Pip med at skøjte over isbaner, isbjerge og vippende isflager. Hold balancen, hop over vandet – og pas på vindstød, ellers plasker han i.",
+    "farve": "#1b3a6b",
+    "tilføjet": "2026-12-17"
   }
 ]
