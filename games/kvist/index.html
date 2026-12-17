@@ -397,7 +397,7 @@ function drawPlayer(){
  ctx.fillStyle='#1e1e24';for(const sx of [-.48,.48]){rr(sx*u-u*.07,-u*.2,u*.14,u*.2,u*.03);ctx.fill()}
  ctx.fillStyle='#5a3d22';ctx.fillRect(-u*.7,-u*.3,u*1.4,u*.12);ctx.fillStyle='#3c2814';ctx.fillRect(-u*.7,-u*.18,u*1.4,u*.05);
  // Kvist står på vognen
- trold(0,-u*.3,u,{cart:1,stand:1,duck:d,run:P.run,arms:d?null:-58-lev*12});
+ ctx.globalAlpha=.4;trold(0,-u*.3,u,{cart:1,stand:1,duck:d,run:P.run,arms:d?null:-58-lev*12});ctx.globalAlpha=.2;
  // vippestangen foran ham: håndtaget går op og ned
  if(!d){const hy=-u*(.3+.78)-lev*u*.17;ctx.fillStyle='#2a2a30';rr(-u*.62,hy-u*.035,u*1.24,u*.07,u*.03);ctx.fill();ctx.fillStyle='#7a5530';rr(-u*.66,hy-u*.05,u*.12,u*.1,u*.03);ctx.fill();rr(u*.54,hy-u*.05,u*.12,u*.1,u*.03);ctx.fill();ctx.fillStyle='#f0bf94';ctx.beginPath();ctx.arc(-u*.23,hy,u*.045,0,7);ctx.arc(u*.23,hy,u*.045,0,7);ctx.fill()}
  ctx.restore();
@@ -491,9 +491,15 @@ cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 /* ---------- Brumle taler dansk ---------- */
 let bubble=null,sayT=1.5,sayFirst=1,daVoice=null,ttsOK=false;
 const LINES=['Hvor skal vi hen, du?','Hvor skal vi hen, du?','Hvor skal vi hen, du?','Uha, det er mørkt herinde!','Guld! Mere guld, du!','Hold godt fast, du!'];
-function pickVoice(){try{const v=speechSynthesis.getVoices();daVoice=v.find(x=>/^da/i.test(x.lang))||null}catch(e){}}
+let daVoices=[],voicePick='';try{voicePick=localStorage.getItem('brumle_voice')||''}catch(e){}
+function vScore(v){let n=0;const nm=v.name+' '+v.voiceURI;if(/premium|forbedret|enhanced|neural|natural/i.test(nm))n+=10;if(/online/i.test(nm)||v.localService===false)n+=4;if(/jeppe|magnus|mads|male|mand/i.test(nm))n+=5;if(/google|microsoft|siri/i.test(nm))n+=2;if(/da-DK/i.test(v.lang))n+=1;return n}
+function pickVoice(){try{daVoices=speechSynthesis.getVoices().filter(x=>/^da/i.test(x.lang)).sort((a,b)=>vScore(b)-vScore(a));daVoice=daVoices.find(v=>v.voiceURI===voicePick)||daVoices[0]||null;fillVoices()}catch(e){}}
+function fillVoices(){const el=document.getElementById('vsel');if(!el)return;el.innerHTML=daVoices.length?daVoices.map(v=>`<option value="${v.voiceURI.replace(/"/g,'&quot;')}" ${daVoice&&v.voiceURI===daVoice.voiceURI?'selected':''}>${v.name.replace(/</g,'')}${vScore(v)>=10?' ★':''}</option>`).join(''):'<option>Ingen dansk stemme fundet</option>';
+ el.onchange=()=>{voicePick=el.value;try{localStorage.setItem('brumle_voice',voicePick)}catch(e){}daVoice=daVoices.find(v=>v.voiceURI===voicePick)||daVoice;ttsUnlock.done=1;say('Hvor skal vi hen, du?')}}
+function voiceUI(){return `<div class="help" style="text-align:center">🗣️ <b>Brumles stemme</b><br><select id="vsel" style="font:inherit;font-size:15px;margin:6px 0;padding:8px;border-radius:10px;border:1px solid #c9bfa0;width:100%;background:#fff"></select><button class="g" id="vtest" style="min-height:42px;font-size:16px">Prøv stemmen</button><div style="font-size:12px;color:#6a6a5a;margin-top:4px">Bedste stemmer er markeret med ★. På iPhone kan du hente en bedre dansk stemme under Indstillinger › Tilgængelighed › Oplæst indhold › Stemmer › Dansk.</div></div>`}
+function hookVoiceUI(){fillVoices();const b=document.getElementById('vtest');if(b)b.onclick=()=>{au();ttsUnlock.done=1;say('Hvor skal vi hen, du?')}}
 try{if('speechSynthesis' in window){ttsOK=true;pickVoice();speechSynthesis.onvoiceschanged=pickVoice}}catch(e){}
-function say(txt){bubble={txt,l:2.8};if(!ttsOK||muted)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);u.lang='da-DK';if(daVoice)u.voice=daVoice;u.pitch=.45;u.rate=.9;u.volume=1;speechSynthesis.speak(u)}catch(e){}}
+function say(txt){bubble={txt,l:2.8};if(!ttsOK||muted)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);u.lang='da-DK';if(daVoice)u.voice=daVoice;u.pitch=.82;u.rate=.95;u.volume=1;speechSynthesis.speak(u)}catch(e){}}
 function ttsUnlock(){if(!ttsOK||ttsUnlock.done)return;ttsUnlock.done=1;try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}}
 function talkTick(dt){if(bubble){bubble.l-=dt;if(bubble.l<=0)bubble=null}if(state!=='play'||paused)return;sayT-=dt;if(sayT<=0){say(sayFirst?LINES[0]:LINES[Math.floor(Math.random()*LINES.length)]);sayFirst=0;sayT=R(10,16)}}
 function drawBubble(px,py){if(!bubble)return;let x=px,y=py;if(px==null){const q=proj(P.x,P.y,dist);if(!q)return;const k=q[2];x=q[0]+k*.45;y=q[1]-k*1.05}
@@ -503,8 +509,8 @@ function drawBubble(px,py){if(!bubble)return;let x=px,y=py;if(px==null){const q=
 /* ---------- overlays ---------- */
 function show(h){$('ovb').innerHTML=h;$('ov').style.display='flex'}
 function hideOv(){$('ov').style.display='none'}
-function showStart(){state='start';stage=0;dist=0;obs=[];coins=[];P.x=0;show(`<h2>Brumle i Guldminen</h2><p>Huletrolden Brumle vil gerne vide: <i>“Hvor skal vi hen, du?”</i> Mosekongen har gemt hans familie dybt nede i de gamle guldminer. Gå ind i minegangene og saml guld, pump dig af sted på vippevognen, find vej i den mørke skakt – og vælg det rigtige reb til sidst!</p><div class="help">👈👉 <b>Stryg til siden</b> for at skifte spor<br>👆 <b>Stryg op</b> for at hoppe<br>👇 <b>Stryg ned</b> for at dukke dig<br>🔀 Ved <b>sporskifte</b>: stryg til venstre eller højre – undgå ☠<br>🪨 Pas på sten fra loftet – se skyggen på gulvet<br>⌨️ Piletaster / mellemrum virker også</div><div class="row"><div><b>${best}</b>bedste guld</div></div><button class="g" id="go">Start</button>`);$('go').onclick=()=>{au();newGame()}}
-function showPause(){show(`<h2>Pause</h2><div class="row"><div><b>${gold}</b>guld</div><div><b>${lives}</b>liv</div></div><button class="g" id="rs">Fortsæt</button><button id="qt">Afslut</button>`);$('rs').onclick=()=>{paused=false;hideOv()};$('qt').onclick=()=>{paused=false;saveBest();showStart()}}
+function showStart(){state='start';stage=0;dist=0;obs=[];coins=[];P.x=0;show(`<h2>Brumle i Guldminen</h2><p>Huletrolden Brumle vil gerne vide: <i>“Hvor skal vi hen, du?”</i> Mosekongen har gemt hans familie dybt nede i de gamle guldminer. Gå ind i minegangene og saml guld, pump dig af sted på vippevognen, find vej i den mørke skakt – og vælg det rigtige reb til sidst!</p><div class="help">👈👉 <b>Stryg til siden</b> for at skifte spor<br>👆 <b>Stryg op</b> for at hoppe<br>👇 <b>Stryg ned</b> for at dukke dig<br>🔀 Ved <b>sporskifte</b>: stryg til venstre eller højre – undgå ☠<br>🪨 Pas på sten fra loftet – se skyggen på gulvet<br>⌨️ Piletaster / mellemrum virker også</div><div class="row"><div><b>${best}</b>bedste guld</div></div><button class="g" id="go">Start</button>${ttsOK?voiceUI():''}`);$('go').onclick=()=>{au();newGame()};hookVoiceUI()}
+function showPause(){show(`<h2>Pause</h2><div class="row"><div><b>${gold}</b>guld</div><div><b>${lives}</b>liv</div></div><button class="g" id="rs">Fortsæt</button><button id="qt">Afslut</button>${ttsOK?voiceUI():''}`);hookVoiceUI();$('rs').onclick=()=>{paused=false;hideOv()};$('qt').onclick=()=>{paused=false;saveBest();showStart()}}
 function gameOver(){sfx.lose();const nb=gold>best;saveBest();show(`<h2>Brumle er træt</h2><p>Du kom til ${STAGES[stage].navn} i runde ${round+1}.</p><div class="row"><div><b>${gold}</b>guld</div><div><b>${best}</b>bedste${nb?' 🎉':''}</div></div><button class="g" id="ag">Prøv igen</button><button id="mn">Menu</button>`);$('ag').onclick=newGame;$('mn').onclick=showStart}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'&&!paused){paused=true;showPause()}});
 /* ---------- løkke ---------- */
