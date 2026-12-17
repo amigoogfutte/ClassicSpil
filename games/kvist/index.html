@@ -4,7 +4,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#3a2a1c">
-<title>Kvist i Guldminen</title>
+<title>Brumle i Guldminen</title>
 <link rel="manifest" href="../../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../../icons/icon-180.png">
 <style>
@@ -54,7 +54,7 @@ const fog=()=>stage===2?24:46;
 /* ---------- lyd ---------- */
 let AC=null,master=null,muted=false,musicT=0,musicStep=0;
 try{muted=localStorage.getItem('kvist_mute')==='1'}catch(e){}
-function au(){if(AC)return;try{AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=muted?0:1;master.connect(AC.destination)}catch(e){}}
+function au(){ttsUnlock();if(AC)return;try{AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=muted?0:1;master.connect(AC.destination)}catch(e){}}
 function tone(f,d,type='square',v=.12,slide=0,when=0){if(!AC)return;const t0=AC.currentTime+when,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t0);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,f+slide),t0+d);g.gain.setValueAtTime(v,t0);g.gain.exponentialRampToValueAtTime(.0008,t0+d);o.connect(g);g.connect(master);o.start(t0);o.stop(t0+d+.02)}
 function noiseS(d,v=.2,f=1200){if(!AC)return;const b=AC.createBuffer(1,AC.sampleRate*d,AC.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*(1-i/a.length);const s=AC.createBufferSource(),g=AC.createGain(),fl=AC.createBiquadFilter();fl.type='lowpass';fl.frequency.value=f;s.buffer=b;g.gain.value=v;s.connect(fl);fl.connect(g);g.connect(master);s.start()}
 const sfx={jump(){tone(380,.18,'square',.08,420)},coin(){tone(988,.07,'square',.06);tone(1319,.12,'square',.06,0,.06)},sack(){[784,988,1175,1568].forEach((f,i)=>tone(f,.12,'triangle',.09,0,i*.06))},rumble(){noiseS(.6,.35,260)},klonk(){tone(140,.07,'triangle',.05,-40)},sw(){tone(660,.08,'square',.06);tone(880,.1,'square',.06,0,.08)},hit(){noiseS(.3,.3,900);tone(200,.3,'sawtooth',.1,-150)},duck(){tone(300,.1,'triangle',.07,-140)},win(){[523,659,784,1047,784,1047].forEach((f,i)=>tone(f,.2,'triangle',.11,0,i*.12))},lose(){[392,330,262,196].forEach((f,i)=>tone(f,.28,'sawtooth',.07,0,i*.18))},splash(){noiseS(.6,.35,700)}};
@@ -121,7 +121,7 @@ function ramme(i,z){
 
 /* ---------- spil-logik ---------- */
 const laneX=l=>l*LANE;
-function resetStage(){dist=0;obs=[];coins=[];nextZ=30;P.lane=0;P.x=0;P.y=0;P.vy=0;P.duck=0;banner=2.6;tunnelFade=0;speed=STAGES[stage].sp*(1+round*.12)}
+function resetStage(){dist=0;obs=[];coins=[];nextZ=30;P.lane=0;P.x=0;P.y=0;P.vy=0;P.duck=0;banner=2.6;tunnelFade=0;speed=STAGES[stage].sp*(1+round*.12);sayT=2.9;sayFirst=1}
 function newGame(){gold=0;lives=3;round=0;stage=0;inv=0;resetStage();state='play';paused=false;hideOv();musicStep=0}
 function coinRow(lane,z,n,y=.45,gap=1.6){for(let i=0;i<n;i++)coins.push({x:laneX(lane),y,z:z+i*gap,v:10})}
 function coinArc(lane,z,len){const n=5;for(let i=0;i<n;i++){const k=i/(n-1);coins.push({x:laneX(lane),y:.45+Math.sin(k*Math.PI)*1.0,z:z-len/2+k*len,v:10})}}
@@ -157,7 +157,7 @@ function duck(hold){if(state!=='play'||paused)return;if(P.y>0){P.vy=Math.min(P.v
 function side(d){if(state!=='play'||paused)return;const sk=aktivtSkift();if(sk){const c=d<0?'v':'h';if(sk.choice!==c){sk.choice=c;sfx.sw()}return}if(stage===1)return;const nl=clamp(P.lane+d,-1,1);if(nl!==P.lane){P.lane=nl;tone(520,.06,'triangle',.05,120)}}
 function hurt(fall){
  if(inv>0)return;lives--;inv=1.8;shake=.45;flash=.35;sfx.hit();buzz(120);
- pops.push({x:VW/2,y:HY+60,txt:'Av!',l:.8});
+ pops.push({x:VW/2,y:HY+60,txt:'Av!',l:.8});if(lives>0)say(Math.random()<.5?'Av for den, du!':'Uha, det gjorde ondt!');
  if(fall){P.y=.01;P.vy=7.5}
  if(lives<=0){state='dead';setTimeout(gameOver,900)}
 }
@@ -209,7 +209,7 @@ function update(dt){
 }
 
 /* ---------- reb-finalen ---------- */
-function startRope(){state='rope';obs=[];coins=[];rope={pick:-1,win:Math.floor(Math.random()*3),t:0,res:0,kingY:0,cageY:0};sfx.win()}
+function startRope(){setTimeout(()=>say('Hvor skal vi hen nu, du? Hvilket reb?'),400);state='rope';obs=[];coins=[];rope={pick:-1,win:Math.floor(Math.random()*3),t:0,res:0,kingY:0,cageY:0};sfx.win()}
 function updRope(dt){if(!rope)return;rope.t+=dt;if(rope.pick>=0){rope.res+=dt;
  if(rope.pick===rope.win){if(rope.res>.6&&!rope.sp){rope.sp=1;sfx.splash();buzz(80);for(let i=0;i<40;i++)parts.push({x:VW*.68+R(-60,60),y:300,vx:R(-200,200),vy:R(-500,-150),l:1.2,c:'#6e8a3a',r:R(3,7)})}rope.kingY=Math.min(260,rope.kingY+dt*(rope.res>.4?600:0));rope.cageY=Math.min(1,rope.cageY+dt*.6)}
  if(rope.res>2.6&&!rope.done){rope.done=1;ropeResult()}}}
@@ -272,7 +272,51 @@ function gnome(x,y,o={}){ // fødder i (x,y)
  if(o.lamp){ctx.fillStyle='#444';rr(4,-5,10,8,2);ctx.fill();ctx.fillStyle='#fff3b0';ctx.beginPath();ctx.arc(14,-1,3.2,0,7);ctx.fill();ctx.fillStyle='rgba(255,240,170,.25)';ctx.beginPath();ctx.moveTo(15,-3);ctx.lineTo(70,-22);ctx.lineTo(70,20);ctx.closePath();ctx.fill()}
  ctx.restore();
  ctx.restore()}
-// Kvist set bagfra. (x,y) = fødder på skærmen, s = pixels pr. meter
+// Huletrolden Brumle. (x,y) = fødder, s = pixels pr. meter. front=true: set forfra
+function trold(x,y,s,o={}){
+ ctx.save();ctx.translate(x,y);const k=s/72;ctx.scale(k,k);
+ const duckK=o.duck?1:0,sq=o.squash>0?1-o.squash*1.4:1;ctx.scale(1+duckK*.12,sq*(duckK?.6:1));
+ const ph=Math.sin((o.run||0)*1.6),bob=o.stand?0:Math.abs(Math.cos((o.run||0)*1.6))*2.5;ctx.translate(0,-bob);
+ const F=!!o.front;
+ // ben (korte og tykke, læderbukser)
+ if(!o.cart){for(const s2 of [-1,1]){const lift=o.air?4:Math.max(0,ph*s2)*6;ctx.fillStyle='#5a3e26';rr(s2*8-5,-17-lift,10,13,3);ctx.fill();ctx.fillStyle='#6f7f86';rr(s2*8-7,-6-lift,14,7,4);ctx.fill()}}
+ else{ctx.fillStyle='#5a3e26';rr(-14,-17,11,14,3);ctx.fill();rr(3,-17,11,14,3);ctx.fill();ctx.fillStyle='#6f7f86';rr(-16,-5,14,6,3);ctx.fill();rr(2,-5,14,6,3);ctx.fill()}
+ // krop: bred og rund som en sten
+ let g=ctx.createRadialGradient(-6,-38,3,0,-28,26);g.addColorStop(0,'#9aa9a8');g.addColorStop(1,'#56656c');ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(-19,-14);ctx.quadraticCurveTo(-24,-44,0,-46);ctx.quadraticCurveTo(24,-44,19,-14);ctx.quadraticCurveTo(0,-9,-19,-14);ctx.fill();
+ // seler / bukser
+ ctx.fillStyle='#5a3e26';ctx.beginPath();ctx.moveTo(-19,-14);ctx.quadraticCurveTo(0,-9,19,-14);ctx.lineTo(18,-21);ctx.quadraticCurveTo(0,-16,-18,-21);ctx.fill();
+ ctx.strokeStyle='#5a3e26';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-10,-20);ctx.lineTo(-7,-42);ctx.moveTo(10,-20);ctx.lineTo(7,-42);ctx.stroke();
+ // mos på skuldrene + små sten-pletter
+ ctx.fillStyle='#5f8f3a';for(const [mx,my,r] of [[-15,-38,5],[-10,-43,4],[14,-39,5],[9,-44,3.5]]){ctx.beginPath();ctx.arc(mx,my,r,0,7);ctx.fill()}
+ ctx.fillStyle='rgba(40,50,55,.35)';for(const [mx,my] of [[-12,-28],[11,-31],[2,-35],[-4,-24]]){ctx.beginPath();ctx.ellipse(mx,my,2.2,1.5,.4,0,7);ctx.fill()}
+ // arme (lange, store hænder)
+ ctx.strokeStyle='#6f7f86';ctx.lineWidth=8;ctx.lineCap='round';ctx.beginPath();
+ let hl,hr;
+ if(o.arms!=null){hl=[-20,o.arms];hr=[20,o.arms]}
+ else{const a=o.air?-14:0;hl=[-24-ph*2,-14+ph*5+a];hr=[24-ph*2,-14-ph*5+a]}
+ ctx.moveTo(-17,-38);ctx.lineTo(hl[0],hl[1]);ctx.moveTo(17,-38);ctx.lineTo(hr[0],hr[1]);ctx.stroke();
+ ctx.fillStyle='#7d8d93';for(const h of [hl,hr]){ctx.beginPath();ctx.arc(h[0],h[1],5.5,0,7);ctx.fill()}
+ // hoved
+ ctx.fillStyle='#7d8d93';ctx.beginPath();ctx.ellipse(0,-54,14,12,0,0,7);ctx.fill();
+ // små runde ører
+ ctx.fillStyle='#6a797f';ctx.beginPath();ctx.arc(-14,-54,4,0,7);ctx.arc(14,-54,4,0,7);ctx.fill();
+ if(F){ // ansigt
+  ctx.fillStyle='#55636a';ctx.beginPath();ctx.ellipse(0,-58,11,3,0,Math.PI,0);ctx.fill(); // pande
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(-5,-56,2.6,0,7);ctx.arc(5,-56,2.6,0,7);ctx.fill();ctx.fillStyle='#2a1a0a';ctx.beginPath();ctx.arc(-4.6,-55.6,1.4,0,7);ctx.arc(5.4,-55.6,1.4,0,7);ctx.fill();
+  ctx.fillStyle='#8e9ea3';ctx.beginPath();ctx.ellipse(0,-50,5,4.5,0,0,7);ctx.ellipse(-2,-47,3.5,3,0,0,7);ctx.fill(); // knoldet næse
+  const talk=o.talk?Math.abs(Math.sin(t*16))*2.5:0;ctx.fillStyle='#2a2020';ctx.beginPath();ctx.ellipse(0,-44.5,6,1.5+talk,0,0,7);ctx.fill();
+  ctx.fillStyle='#f4efd8';ctx.beginPath();ctx.moveTo(-4,-44);ctx.lineTo(-3,-48);ctx.lineTo(-2,-44);ctx.moveTo(2,-44);ctx.lineTo(3,-48);ctx.lineTo(4,-44);ctx.fill(); // små hugtænder
+ }
+ // mos-hår
+ ctx.fillStyle='#4f7f2e';for(let i=-2;i<=2;i++){ctx.beginPath();ctx.ellipse(i*4.5,-64-Math.abs(i)*-1,4,3,i*.3,0,7);ctx.fill()}
+ // minehjelm med lygte
+ ctx.save();ctx.translate(0,-62);ctx.rotate(Math.sin((o.run||0)*.8)*.05);
+ g=ctx.createLinearGradient(0,-10,0,2);g.addColorStop(0,'#ffd84a');g.addColorStop(1,'#d69a14');ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(0,0,13,9,0,Math.PI,0);ctx.fill();ctx.fillStyle='#b8800e';rr(-15,-1,30,3.5,1.5);ctx.fill();
+ if(F||o.lamp){ctx.fillStyle='#333';rr(-4,-8,8,6,2);ctx.fill();ctx.fillStyle='#fff6c0';ctx.beginPath();ctx.arc(0,-5,2.4,0,7);ctx.fill()}
+ else{ctx.fillStyle='#222';ctx.fillRect(-13,-3,26,2)}
+ ctx.restore();
+ ctx.restore()}
+// (gammel) Kvist set bagfra
 function kvistBag(x,y,s,o={}){
  ctx.save();ctx.translate(x,y);const k=s/72;ctx.scale(k,k);
  const duckK=o.duck?1:0,sq=o.squash>0?1-o.squash*1.4:1;ctx.scale(1+duckK*.12,sq*(duckK?.6:1));
@@ -344,7 +388,7 @@ function drawPlayer(){
  if(inv>0&&Math.floor(inv*12)%2&&state==='play')return;
  const q=proj(P.x,P.y,dist),g=proj(P.x,0,dist);if(!q)return;const k=q[2];
  if(stage!==1){if(g){ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(g[0],g[1],k*.3*clamp(1-P.y/2,.4,1),k*.07,0,0,7);ctx.fill()}
-  kvistBag(q[0],q[1],k,{run:P.run,air:P.y>0,duck:P.duck>0&&P.y<=0,squash:P.squash});return}
+  trold(q[0],q[1],k,{run:P.run,air:P.y>0,duck:P.duck>0&&P.y<=0,squash:P.squash});return}
  // vippevogn bagfra – 80 % gennemsigtig, så man kan se hvad der kommer
  const d=P.duck>0&&P.y<=0,lev=Math.sin(dist/2.2*Math.PI);
  ctx.save();ctx.globalAlpha=.2;ctx.translate(q[0],q[1]);ctx.rotate((P.x-laneX(0))*.05+(P.y>0?0:Math.sin(t*22)*.006));
@@ -353,7 +397,7 @@ function drawPlayer(){
  ctx.fillStyle='#1e1e24';for(const sx of [-.48,.48]){rr(sx*u-u*.07,-u*.2,u*.14,u*.2,u*.03);ctx.fill()}
  ctx.fillStyle='#5a3d22';ctx.fillRect(-u*.7,-u*.3,u*1.4,u*.12);ctx.fillStyle='#3c2814';ctx.fillRect(-u*.7,-u*.18,u*1.4,u*.05);
  // Kvist står på vognen
- kvistBag(0,-u*.3,u,{cart:1,stand:1,duck:d,run:P.run,arms:d?null:-58-lev*12});
+ trold(0,-u*.3,u,{cart:1,stand:1,duck:d,run:P.run,arms:d?null:-58-lev*12});
  // vippestangen foran ham: håndtaget går op og ned
  if(!d){const hy=-u*(.3+.78)-lev*u*.17;ctx.fillStyle='#2a2a30';rr(-u*.62,hy-u*.035,u*1.24,u*.07,u*.03);ctx.fill();ctx.fillStyle='#7a5530';rr(-u*.66,hy-u*.05,u*.12,u*.1,u*.03);ctx.fill();rr(u*.54,hy-u*.05,u*.12,u*.1,u*.03);ctx.fill();ctx.fillStyle='#f0bf94';ctx.beginPath();ctx.arc(-u*.23,hy,u*.045,0,7);ctx.arc(u*.23,hy,u*.045,0,7);ctx.fill()}
  ctx.restore();
@@ -375,13 +419,13 @@ function drawRope(){
  const ky=280+(rope?rope.kingY:0);ctx.save();ctx.beginPath();ctx.rect(-10,-300,VW+20,300+300);ctx.clip();drawKing(mx,ky,1,rope&&rope.pick>=0&&rope.pick===rope.win?'sad':'');ctx.restore();
  // bur
  const open=rope&&rope.pick===rope.win?rope.cageY:0;const cx=mx-30,cy=lerp(118,220,open);ctx.strokeStyle='#666';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(cx,-300);ctx.lineTo(cx,cy-40);ctx.stroke();
- ctx.fillStyle='rgba(30,20,10,.5)';rr(cx-34,cy-40,68,74,8);ctx.fill();gnome(cx-12,cy+30,{run:t*2});ctx.save();ctx.translate(cx+14,cy+30);ctx.scale(.8,.8);gnome(0,0,{run:t*2+1});ctx.restore();
+ ctx.fillStyle='rgba(30,20,10,.5)';rr(cx-34,cy-40,68,74,8);ctx.fill();trold(cx-12,cy+30,40,{front:1,run:t*2,stand:1});trold(cx+14,cy+30,32,{front:1,run:t*2+1,stand:1});
  ctx.strokeStyle='#b8a060';ctx.lineWidth=3;ctx.beginPath();ctx.arc(cx,cy-40,34,Math.PI,0);ctx.stroke();for(let i=0;i<7;i++){if(open>.6&&i>2&&i<5)continue;ctx.beginPath();ctx.moveTo(cx-30+i*10,cy-40);ctx.lineTo(cx-30+i*10,cy+34);ctx.stroke()}ctx.fillRect(cx-34,cy+32,68,4);
  // reb
  for(let i=0;i<3;i++){const rx=ropeX(i),pulled=rope&&rope.pick===i?Math.min(1,rope.res*3)*40:0,sw=Math.sin(t*1.5+i)*4;ctx.strokeStyle='#c8a46a';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(rx,-300);ctx.quadraticCurveTo(rx+sw,100,rx+sw*1.5,190+pulled);ctx.stroke();ctx.strokeStyle='#8a6a3a';ctx.lineWidth=1.5;ctx.setLineDash([4,5]);ctx.stroke();ctx.setLineDash([]);
   const hx=rx+sw*1.5,hy=200+pulled;ctx.fillStyle=['#e0483a','#3a8ae0','#e0c03a'][i];ctx.beginPath();ctx.arc(hx,hy,15,0,7);ctx.fill();ctx.fillStyle='rgba(255,255,255,.4)';ctx.beginPath();ctx.arc(hx-4,hy-5,5,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.font='bold 16px system-ui';ctx.textAlign='center';ctx.fillText(i+1,hx,hy+6)}
- // kvist foran
- gnome(VW*.36,GY+2,{run:0});
+ // Brumle foran
+ trold(VW*.36,GY+2,72,{front:1,stand:1,talk:bubble&&bubble.l>0});drawBubble(VW*.36+22,GY-78);
  if(rope&&rope.pick<0){ctx.fillStyle='rgba(0,0,0,.5)';rr(VW/2-210,VH-58,420,42,16);ctx.fill();ctx.fillStyle='#fff';ctx.font='800 18px system-ui';ctx.textAlign='center';ctx.fillText('Vælg et reb! Kun ét af dem åbner buret…',VW/2,VH-31)}
 }
 function hud(){
@@ -416,6 +460,7 @@ function render(){
   const ak=state==='play'?aktivtSkift():null;
   if(ak){const by=VB-96;ctx.fillStyle='rgba(0,0,0,.62)';rr(VW/2-215,by,430,54,16);ctx.fill();ctx.textAlign='center';ctx.fillStyle='#ffd84a';ctx.font='900 18px system-ui';ctx.fillText(ak.choice?('Du valgte '+(ak.choice==='v'?'venstre':'højre')+' tunnel'):'Sporskifte! Vælg tunnel',VW/2,by+23);ctx.fillStyle='#fff';ctx.font='600 13px system-ui';ctx.fillText('Stryg til venstre eller højre – undgå ☠',VW/2,by+43)}
   if(tunnelFade>0){ctx.fillStyle=`rgba(0,0,0,${clamp(Math.sin(tunnelFade/.8*Math.PI),0,1)*.92})`;ctx.fillRect(-10,-300,VW+20,VB+600)}
+  drawBubble();
  }
  for(const p of parts){ctx.globalAlpha=clamp(p.l*2,0,1);ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill()}ctx.globalAlpha=1;
  for(const p of pops){ctx.globalAlpha=clamp(p.l*2,0,1);ctx.fillStyle='#fff6b0';ctx.font='900 18px system-ui';ctx.textAlign='center';ctx.strokeStyle='rgba(0,0,0,.5)';ctx.lineWidth=3;ctx.strokeText(p.txt,p.x,p.y);ctx.fillText(p.txt,p.x,p.y)}ctx.globalAlpha=1;
@@ -442,16 +487,29 @@ cv.addEventListener('pointermove',e=>{if(!ts||state!=='play'||ts.done)return;
  if(Math.abs(dx)>Math.abs(dy))side(dx<0?-1:1);else if(dy<0){jump();P.holdJ=true}else{touchDuck=true;duck(true)}});
 const up=()=>{touchDuck=false;P.holdJ=false;ts=null};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+
+/* ---------- Brumle taler dansk ---------- */
+let bubble=null,sayT=1.5,sayFirst=1,daVoice=null,ttsOK=false;
+const LINES=['Hvor skal vi hen, du?','Hvor skal vi hen, du?','Hvor skal vi hen, du?','Uha, det er mørkt herinde!','Guld! Mere guld, du!','Hold godt fast, du!'];
+function pickVoice(){try{const v=speechSynthesis.getVoices();daVoice=v.find(x=>/^da/i.test(x.lang))||null}catch(e){}}
+try{if('speechSynthesis' in window){ttsOK=true;pickVoice();speechSynthesis.onvoiceschanged=pickVoice}}catch(e){}
+function say(txt){bubble={txt,l:2.8};if(!ttsOK||muted)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);u.lang='da-DK';if(daVoice)u.voice=daVoice;u.pitch=.45;u.rate=.9;u.volume=1;speechSynthesis.speak(u)}catch(e){}}
+function ttsUnlock(){if(!ttsOK||ttsUnlock.done)return;ttsUnlock.done=1;try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}}
+function talkTick(dt){if(bubble){bubble.l-=dt;if(bubble.l<=0)bubble=null}if(state!=='play'||paused)return;sayT-=dt;if(sayT<=0){say(sayFirst?LINES[0]:LINES[Math.floor(Math.random()*LINES.length)]);sayFirst=0;sayT=R(10,16)}}
+function drawBubble(px,py){if(!bubble)return;let x=px,y=py;if(px==null){const q=proj(P.x,P.y,dist);if(!q)return;const k=q[2];x=q[0]+k*.45;y=q[1]-k*1.05}
+ ctx.save();ctx.font='800 15px system-ui';const w=ctx.measureText(bubble.txt).width+22,h=30,a=clamp(bubble.l*3,0,1);ctx.globalAlpha=a;
+ const bx=clamp(x,8,VW-w-8),by=Math.max(8,y-h);ctx.fillStyle='rgba(255,252,240,.96)';rr(bx,by,w,h,14);ctx.fill();ctx.beginPath();ctx.moveTo(bx+14,by+h-1);ctx.lineTo(bx+4,by+h+10);ctx.lineTo(bx+26,by+h-1);ctx.fill();
+ ctx.fillStyle='#2a2418';ctx.textAlign='left';ctx.fillText(bubble.txt,bx+11,by+20);ctx.restore()}
 /* ---------- overlays ---------- */
 function show(h){$('ovb').innerHTML=h;$('ov').style.display='flex'}
 function hideOv(){$('ov').style.display='none'}
-function showStart(){state='start';stage=0;dist=0;obs=[];coins=[];P.x=0;show(`<h2>Kvist i Guldminen</h2><p>Mosekongen har gemt Kvists familie dybt nede i de gamle guldminer. Gå ind i minegangene og saml guld, pump dig af sted på vippevognen, find vej i den mørke skakt – og vælg det rigtige reb til sidst!</p><div class="help">👈👉 <b>Stryg til siden</b> for at skifte spor<br>👆 <b>Stryg op</b> for at hoppe<br>👇 <b>Stryg ned</b> for at dukke dig<br>🔀 Ved <b>sporskifte</b>: stryg til venstre eller højre – undgå ☠<br>🪨 Pas på sten fra loftet – se skyggen på gulvet<br>⌨️ Piletaster / mellemrum virker også</div><div class="row"><div><b>${best}</b>bedste guld</div></div><button class="g" id="go">Start</button>`);$('go').onclick=()=>{au();newGame()}}
+function showStart(){state='start';stage=0;dist=0;obs=[];coins=[];P.x=0;show(`<h2>Brumle i Guldminen</h2><p>Huletrolden Brumle vil gerne vide: <i>“Hvor skal vi hen, du?”</i> Mosekongen har gemt hans familie dybt nede i de gamle guldminer. Gå ind i minegangene og saml guld, pump dig af sted på vippevognen, find vej i den mørke skakt – og vælg det rigtige reb til sidst!</p><div class="help">👈👉 <b>Stryg til siden</b> for at skifte spor<br>👆 <b>Stryg op</b> for at hoppe<br>👇 <b>Stryg ned</b> for at dukke dig<br>🔀 Ved <b>sporskifte</b>: stryg til venstre eller højre – undgå ☠<br>🪨 Pas på sten fra loftet – se skyggen på gulvet<br>⌨️ Piletaster / mellemrum virker også</div><div class="row"><div><b>${best}</b>bedste guld</div></div><button class="g" id="go">Start</button>`);$('go').onclick=()=>{au();newGame()}}
 function showPause(){show(`<h2>Pause</h2><div class="row"><div><b>${gold}</b>guld</div><div><b>${lives}</b>liv</div></div><button class="g" id="rs">Fortsæt</button><button id="qt">Afslut</button>`);$('rs').onclick=()=>{paused=false;hideOv()};$('qt').onclick=()=>{paused=false;saveBest();showStart()}}
-function gameOver(){sfx.lose();const nb=gold>best;saveBest();show(`<h2>Kvist er træt</h2><p>Du kom til ${STAGES[stage].navn} i runde ${round+1}.</p><div class="row"><div><b>${gold}</b>guld</div><div><b>${best}</b>bedste${nb?' 🎉':''}</div></div><button class="g" id="ag">Prøv igen</button><button id="mn">Menu</button>`);$('ag').onclick=newGame;$('mn').onclick=showStart}
+function gameOver(){sfx.lose();const nb=gold>best;saveBest();show(`<h2>Brumle er træt</h2><p>Du kom til ${STAGES[stage].navn} i runde ${round+1}.</p><div class="row"><div><b>${gold}</b>guld</div><div><b>${best}</b>bedste${nb?' 🎉':''}</div></div><button class="g" id="ag">Prøv igen</button><button id="mn">Menu</button>`);$('ag').onclick=newGame;$('mn').onclick=showStart}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'&&!paused){paused=true;showPause()}});
 /* ---------- løkke ---------- */
 let last=performance.now();
-function loop(now){const dt=Math.min(.033,(now-last)/1000);last=now;if(!paused){update(dt);music(dt)}if(state==='start'){t+=dt;dist+=4*dt;P.run+=dt*4}render();requestAnimationFrame(loop)}
+function loop(now){const dt=Math.min(.033,(now-last)/1000);last=now;if(!paused){update(dt);music(dt);talkTick(dt)}if(state==='start'){t+=dt;dist+=4*dt;P.run+=dt*4}render();requestAnimationFrame(loop)}
 window.__kvist={get s(){return{state,stage,dist,gold,lives,P,obs:obs.length}},setStage(s){stage=s;resetStage()},startRope,ropeTap:i=>{ropeTap(ropeX(i),150)},god(){lives=99},skift(bad){obs=obs.filter(o=>Math.abs(o.z-dist-26)>8);obs.push({t:'switch',z:dist+26,bad:bad||'v',choice:null,done:false})},side,jump};
 showStart();requestAnimationFrame(loop);
 try{if('serviceWorker' in navigator&&isSecureContext)navigator.serviceWorker.register('../../sw.js',{scope:'../../'}).catch(()=>{})}catch(e){}
