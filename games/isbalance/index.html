@@ -60,11 +60,21 @@ addEventListener('resize',resize);resize();
 
 /* ---------- banen ---------- */
 // segment: curve, y (højde), hw (halv bredde), k 'ice'|'gap', ramp/lip (hopkant), spr (genstande)
-let gy=0,ghw=1500;
+let gy=0,ghw=1500,queue=[];
 function add(n,curve,dy,hw,k='ice'){const y0=gy,hw0=ghw;for(let i=0;i<n;i++){const f=(i+1)/n;const c=curve*Math.min(1,f*3,(1-f)*3+.0001);segs.push({i:segs.length,curve:c,y:ease(y0,y0+dy,f),hw:ease(hw0,hw,Math.min(1,f*2)),k,spr:[]})}gy=y0+dy;ghw=hw}
 function gen(){const d=clamp(segs.length/8000,0,1),base=1750-d*550;
- if(segs.length<10){add(70,0,0,1500);return}
- const r=Math.random();
+ if(segs.length<10){add(70,0,0,1750);queue=['kant','kurve','kloeft','hop','roer'];return}
+ const q=queue.shift();
+ if(q==='kant'||(!q&&Math.random()<.13)){ // kanter der holder os på banen
+  const s0=segs.length;add(Math.floor(R(50,80)),(Math.random()<.5?-1:1)*R(2.2,3.6),R(-500,500),base*.85);for(let i=s0;i<segs.length;i++)segs[i].wall=1;for(let i=s0+8;i<segs.length;i+=5)segs[i].spr.push({x:Math.sin(i*.3)*base*.4,t:'fish',w:200});add(6,0,0,base);return}
+ if(q==='kloeft'||(!q&&Math.random()<.13)){ // kløft med høje isvægge
+  add(8,0,0,base*.8);const s0=segs.length;add(Math.floor(R(70,100)),(Math.random()<.5?-1:1)*R(1,2.2),R(-300,300),base*.68);for(let i=s0;i<segs.length;i++)segs[i].canyon=1;
+  for(let i=s0+15;i<segs.length-10;i+=Math.floor(R(14,22)))segs[i].spr.push(Math.random()<.5?{x:(Math.random()<.5?-1:1)*base*.35,t:'berg',w:R(300,420)}:{x:0,t:'fish',w:200});add(8,0,0,base);return}
+ if(q==='roer'||(!q&&Math.random()<.12)){ // glasrør under vandet
+  add(10,0,0,base*.85);const y0=gy,s0=segs.length;add(26,0,-1500,base*.72);add(Math.floor(R(50,80)),(Math.random()<.5?-1:1)*R(0,1.4),0,base*.72);add(26,0,1500,base*.72);
+  for(let i=s0;i<segs.length;i++){segs[i].tube=1;segs[i].uw=clamp((y0-segs[i].y)/900,0,1)}for(let i=s0+30;i<segs.length-30;i+=4)segs[i].spr.push({x:Math.sin(i*.2)*base*.3,t:'fish',w:200});add(10,0,0,base);return}
+ if(q==='hop'){add(18,0,0,base*1.05);add(7,0,240+d*80,base*.9);const L=segs.length;segs[L-1].lip=1;for(let i=2;i<=7;i++)segs[L-i].ramp=1;add(4,0,-240-d*80,base,'gap');add(20,0,0,base*1.1);return}
+ const r=q==='kurve'?.1:Math.random();
  if(r<.32){const s0=segs.length;add(Math.floor(R(40,90)),(Math.random()<.5?-1:1)*R(1,2.3+d*1.2),R(-600,600),base*R(.85,1.1));decorate(s0)}
  else if(r<.5){const s0=segs.length;add(Math.floor(R(40,70)),0,R(-400,400),base*R(.9,1.15));decorate(s0,true)}
  else if(r<.66){ // hop over vand fra en hopkant
@@ -99,11 +109,13 @@ function update(dt){t+=dt;if(shake>0)shake-=dt;if(msg){msg.l-=dt;if(msg.l<=0)msg
  // fart: vip frem = speeder op, vip tilbage = bremse, ellers glider han roligt
  if(fw>.05)P.v+=fw*2600*dt;else if(fw<-.05)P.v+=fw*4200*dt;else P.v+=(1200-P.v)*.25*dt;
  if(!P.air){const nx=segs[s.i+1]||s;P.v+=(s.y-nx.y)/SEG*1400*dt}
- P.v=clamp(P.v,0,VMAX);
+ P.v=clamp(P.v,fw<-.05?0:(s.tube?900:350),VMAX);
  // styring + centrifugalkraft i svingene
  const grip=P.air?.3:1;P.x+=st*3800*dt*(.45+sp*.75)*grip;P.x-=s.curve*sp*sp*1500*dt*(P.air?.3:1);
  // kant-hjælp: tæt på kanten skubbes han blidt ind mod midten
- if(!P.air&&Math.abs(P.x)>s.hw*.75){const k=(Math.abs(P.x)-s.hw*.75)/(s.hw*.25);P.x-=Math.sign(P.x)*k*1400*dt}
+ const walled=s.wall||s.canyon||s.tube;
+ if(!P.air&&walled){const lim=s.hw-110;if(Math.abs(P.x)>lim){P.x=Math.sign(P.x)*lim;P.v*=1-1.1*dt;if(Math.random()<dt*25)parts.push({x:W/2+Math.sign(P.x)*R(30,60),y:FEET-R(10,40),vx:-Math.sign(P.x)*R(40,140),vy:R(-120,-20),l:.4,c:'#fff',r:R(1.5,3)});if(Math.random()<dt*6)nz(.08,.08,3500)}}
+ else if(!P.air&&Math.abs(P.x)>s.hw*.75){const k=(Math.abs(P.x)-s.hw*.75)/(s.hw*.25);P.x-=Math.sign(P.x)*k*1400*dt}
  P.lean=lerp(P.lean,st*.45-s.curve*sp*sp*.12,1-Math.pow(.001,dt));
  const slip=Math.abs(s.curve)*sp*sp;P.wob=lerp(P.wob,slip>1.3?Math.min(1,slip-1.3):0,dt*3);
  if(P.wob>.15&&Math.random()<dt*8)sfx.warn();
@@ -137,35 +149,65 @@ function render(){ctx.setTransform(dpr,0,0,dpr,0,0);
  // hav
  let g=ctx.createLinearGradient(0,HY,0,H);g.addColorStop(0,'#5d9fd2');g.addColorStop(.25,'#2d6fa9');g.addColorStop(1,'#123e74');ctx.fillStyle=g;ctx.fillRect(0,HY,W,H-HY);
  ctx.fillStyle='rgba(255,230,180,.35)';for(let i=0;i<18;i++){const y=HY+3+i*i*1.2,w=(W*.12-i*4)*(1+.2*Math.sin(t*3+i));if(w>0)ctx.fillRect(sunX-w/2+Math.sin(t*2+i)*8,y,w,1.5)}
+
+ underwater(base,pf);
  // segmenter forfra og bagud (nærmeste først, så fjerne klippes væk bag bakker)
  const first=Math.max(0,Math.floor(camZ/SEG));let x=0,dx=0,maxy=H;const pr=[];
  for(let n=0;n<DRAW;n++){const i=first+n,s=segs[i];if(!s)break;const nx=segs[i+1]||s;
   // banens sideforskydning i forhold til pingvinens segment
   const p1=project(x,s.y,i*SEG,P.x,camY,camZ),p2=project(x+dx,nx.y,(i+1)*SEG,P.x,camY,camZ);
   x+=dx;dx+=s.curve;
-  pr.push({s,p1});
+  pr.push({s,p1,p2,nx});
   if(!p1||!p2||p2.y>=maxy)continue;
   const fog=clamp(n/DRAW,0,1);
   ctx.fillStyle=i%2?'rgba(255,255,255,.03)':'rgba(0,30,70,.04)';ctx.fillRect(0,p2.y,W,Math.min(p1.y,maxy)-p2.y+1);
   if(s.k==='ice'){const w1=s.hw*p1.s,w2=nx.hw*p2.s,th1=w1*.07+2,th2=w2*.07+1;
    poly(`rgb(${110+fog*80|0},${160+fog*55|0},${210+fog*30|0})`,[p1.x-w1*1.02,p1.y+th1,p2.x-w2*1.02,p2.y+th2,p2.x+w2*1.02,p2.y+th2,p1.x+w1*1.02,p1.y+th1]);
-   const c=i%4<2?[238,248,255]:[220,237,251],fc=c.map((v,k)=>Math.round(lerp(v,[205,224,240][k],fog)));
+   const c=i%4<2?[238,248,255]:[220,237,251],dk=s.canyon?.82:s.tube?.9:1,fc=c.map((v,k)=>Math.round(lerp(v,[205,224,240][k],fog)*dk));
    poly(s.lip?'#ff8a4a':s.ramp?`rgb(${fc[0]-25},${fc[1]-10},${fc[2]})`:`rgb(${fc})`,[p1.x-w1,p1.y,p2.x-w2,p2.y,p2.x+w2,p2.y,p1.x+w1,p1.y]);
    if(i%2===0){const e1=w1*.04,e2=w2*.04;poly('rgba(120,180,230,.6)',[p1.x-w1,p1.y,p2.x-w2,p2.y,p2.x-w2+e2,p2.y,p1.x-w1+e1,p1.y]);poly('rgba(120,180,230,.6)',[p1.x+w1,p1.y,p2.x+w2,p2.y,p2.x+w2-e2,p2.y,p1.x+w1-e1,p1.y])}
    if(s.ramp&&i%2){poly('rgba(255,140,70,.45)',[p1.x-w1*.15,p1.y,p2.x-w2*.15,p2.y,p2.x+w2*.15,p2.y,p1.x+w1*.15,p1.y])}
    if(rnd(i)>.78){const rx=(rnd(i*3)-.5)*1.4*w1,ry=(p1.y+p2.y)/2;ctx.strokeStyle='rgba(150,200,235,.7)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(p1.x+rx,p1.y);ctx.lineTo(p2.x+rx*p2.s/p1.s+w1*.05,p2.y);ctx.stroke()}
    maxy=Math.min(maxy,p2.y)}
  }
- // genstande bagfra og frem
- for(let n=pr.length-1;n>=0;n--){const {s,p1}=pr[n];if(!p1||s.i<bi-1)continue;
+ // vægge, kløfter, rør og genstande bagfra og frem
+ for(let n=pr.length-1;n>=0;n--){const {s,p1,p2,nx}=pr[n];if(!p1||s.i<bi-1)continue;
+  if(p2&&(s.wall||s.canyon))wallSeg(s,p1,p2,nx,n);
+  if(p2&&s.tube&&s.i%2===0)tubeRing(p1,s.hw,n);
   for(const o of s.spr){if(o.got)continue;const fx=p1.x+o.x*p1.s,w=o.w*p1.s,fy=p1.y-(o.y||0)*p1.s;if(fx+w<-W*.5||fx-w>W*1.5||w<1)continue;
-   if(o.t==='berg')berg(fx,p1.y,w,s.i);else if(o.t==='far')farBerg(fx,p1.y,w,o.hh,n);else if(o.t==='fish')fishSpr(fx,fy,w)}}
+   if(o.t==='berg')berg(fx,p1.y,w,s.i);else if(o.t==='far'){if(!(segAt(P.z).uw>.3))farBerg(fx,p1.y,w,o.hh,n)}else if(o.t==='fish')fishSpr(fx,fy,w)}}
  if(state!=='start')drawPenguin();
  for(const p of parts){ctx.globalAlpha=clamp(p.l*2,0,1);ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill()}ctx.globalAlpha=1;
  for(const p of pops){ctx.globalAlpha=clamp(p.l*2,0,1);ctx.font='900 22px system-ui';ctx.textAlign='center';ctx.strokeStyle='rgba(0,0,0,.45)';ctx.lineWidth=4;ctx.strokeText(p.txt,p.x,p.y);ctx.fillStyle='#fff6a8';ctx.fillText(p.txt,p.x,p.y)}ctx.globalAlpha=1;
  // sne der suser forbi
  const sp=P.v/VMAX;for(let i=0;i<70;i++){const z=(rnd(i)+t*(.12+sp*1.3))%1,px=W/2+(rnd(i*3)-.5)*W*2.2*z*z,py=HY*.9+(rnd(i*7)-.35)*H*1.2*z*z;ctx.fillStyle=`rgba(255,255,255,${.75*z})`;ctx.beginPath();ctx.arc(px,py,.6+z*2.6,0,7);ctx.fill()}
  if(state==='play'||state==='over')hud()}
+
+function wallSeg(s,p1,p2,nx,n){const fog=clamp(n/DRAW,0,1),w1=s.hw*p1.s,w2=nx.hw*p2.s;
+ if(s.wall){const h=190;for(const sd of [-1,1]){const a=p1.x+sd*w1,b=p2.x+sd*w2,ht1=h*p1.s,ht2=h*p2.s;
+   poly(sd<0?`rgb(${lerp(200,215,fog)|0},${lerp(228,235,fog)|0},250)`:`rgb(${lerp(170,205,fog)|0},${lerp(208,228,fog)|0},245)`,[a,p1.y,b,p2.y,b,p2.y-ht2,a,p1.y-ht1]);
+   poly(s.i%4<2?'#ffffff':'#eef7ff',[a,p1.y-ht1,b,p2.y-ht2,b+sd*ht2*.25,p2.y-ht2*1.1,a+sd*ht1*.25,p1.y-ht1*1.1]);
+   if(s.i%6===0){ctx.fillStyle='#ff6a4a';ctx.fillRect(a-sd*2-2,p1.y-ht1*1.1,4,ht1*1.1)}}}
+ else{const h=2600;for(const sd of [-1,1]){const a=p1.x+sd*w1,b=p2.x+sd*w2,ht1=h*p1.s,ht2=h*p2.s,o1=sd*ht1*.18,o2=sd*ht2*.18;
+   const band=s.i%3===0?12:0,base=sd<0?[150,196,232]:[112,164,212];const c=base.map(v=>Math.round(lerp(v+band,[205,224,240][0]-10,fog*.6)));
+   poly(`rgb(${c})`,[a,p1.y,b,p2.y,b+o2,p2.y-ht2,a+o1,p1.y-ht1]);
+   if(rnd(s.i*7+sd)>.7){ctx.strokeStyle='rgba(255,255,255,.5)';ctx.lineWidth=Math.max(1,w1*.01);ctx.beginPath();ctx.moveTo(a+o1*.2,p1.y-ht1*.2);ctx.lineTo(a+o1*.5,p1.y-ht1*.55);ctx.stroke()}
+   ctx.fillStyle='rgba(255,255,255,.85)';ctx.beginPath();ctx.moveTo(a+o1,p1.y-ht1);ctx.lineTo(b+o2,p2.y-ht2);ctx.lineTo(b+o2,p2.y-ht2-ht2*.03);ctx.lineTo(a+o1,p1.y-ht1-ht1*.03);ctx.fill()}}}
+function tubeRing(p1,hw,n){const fog=clamp(n/DRAW,0,1),w=hw*p1.s*1.18,hy=hw*p1.s*1.05;ctx.save();
+ ctx.fillStyle=`rgba(150,215,255,${.05*(1-fog)})`;ctx.beginPath();ctx.ellipse(p1.x,p1.y,w,hy,0,Math.PI,0);ctx.fill();
+ ctx.strokeStyle=`rgba(210,245,255,${.55-fog*.35})`;ctx.lineWidth=Math.max(1,w*.035);ctx.beginPath();ctx.ellipse(p1.x,p1.y,w,hy,0,Math.PI,0);ctx.stroke();
+ ctx.strokeStyle=`rgba(255,255,255,${.35-fog*.25})`;ctx.lineWidth=Math.max(1,w*.012);ctx.beginPath();ctx.ellipse(p1.x,p1.y,w*.93,hy*.93,0,Math.PI*1.15,Math.PI*1.45);ctx.stroke();ctx.restore()}
+function underwater(base,pf){const nx=segs[base.i+1]||base,uw=lerp(base.uw||0,nx.uw||0,pf);if(uw<=0)return;
+ ctx.save();ctx.globalAlpha=uw;let g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#3aa4d8');g.addColorStop(.35,'#16679e');g.addColorStop(1,'#04213f');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ // lysstriber fra overfladen
+ ctx.globalCompositeOperation='lighter';for(let i=0;i<7;i++){const x=((i*W/5+t*25+bgX*.2)%(W*1.4))-W*.2;ctx.fillStyle=`rgba(160,230,255,${.06+.03*Math.sin(t+i)})`;ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+40,0);ctx.lineTo(x-80,H);ctx.lineTo(x-170,H);ctx.fill()}
+ ctx.globalCompositeOperation='source-over';
+ // overfladen ovenover
+ ctx.strokeStyle='rgba(200,240,255,.5)';ctx.lineWidth=2;ctx.beginPath();for(let x=0;x<=W;x+=10){const y=H*.06+Math.sin(x*.03+t*2)*4;x?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke();
+ // fisk og bobler udenfor røret
+ for(let i=0;i<9;i++){const sp=30+rnd(i)*50,x=((rnd(i*3)*W*1.5+t*sp*(i%2?1:-1))%(W*1.5)+W*1.5)%(W*1.5)-W*.25,y=H*(.15+rnd(i*5)*.5),s=6+rnd(i*7)*10;ctx.fillStyle='rgba(10,40,70,.45)';ctx.save();ctx.translate(x,y);ctx.scale(i%2?-1:1,1);ctx.beginPath();ctx.ellipse(0,0,s*1.6,s*.6,0,0,7);ctx.fill();ctx.beginPath();ctx.moveTo(s*1.3,0);ctx.lineTo(s*2.3,-s*.6);ctx.lineTo(s*2.3,s*.6);ctx.fill();ctx.restore()}
+ for(let i=0;i<30;i++){const x=rnd(i*11)*W+Math.sin(t*2+i)*6,y=H-((t*(40+rnd(i)*60)+rnd(i*13)*H)%H),r=1+rnd(i*17)*3;ctx.strokeStyle='rgba(220,250,255,.6)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.stroke()}
+ ctx.restore()}
 function berg(x,y,w,seed){const h=w*(.9+rnd(seed)*.5);ctx.fillStyle='rgba(0,40,80,.18)';ctx.beginPath();ctx.ellipse(x,y,w*.6,w*.08,0,0,7);ctx.fill();
  const g=ctx.createLinearGradient(x-w/2,0,x+w/2,0);g.addColorStop(0,'#ffffff');g.addColorStop(.55,'#d8ecfb');g.addColorStop(1,'#8fbfe4');ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(x-w*.55,y);ctx.lineTo(x-w*.35,y-h*.55);ctx.lineTo(x-w*.12,y-h);ctx.lineTo(x+w*.1,y-h*.82);ctx.lineTo(x+w*.3,y-h*.9);ctx.lineTo(x+w*.55,y);ctx.closePath();ctx.fill();
  ctx.fillStyle='rgba(120,175,220,.55)';ctx.beginPath();ctx.moveTo(x+w*.1,y-h*.82);ctx.lineTo(x+w*.3,y-h*.9);ctx.lineTo(x+w*.55,y);ctx.lineTo(x+w*.05,y);ctx.fill();ctx.fillStyle='rgba(255,255,255,.85)';ctx.beginPath();ctx.moveTo(x-w*.35,y-h*.55);ctx.lineTo(x-w*.12,y-h);ctx.lineTo(x-w*.2,y-h*.5);ctx.fill()}
@@ -198,7 +240,8 @@ function hud(){const m=Math.floor(P.z/100);ctx.fillStyle='rgba(10,30,60,.45)';rr
  if(msg){ctx.globalAlpha=clamp(msg.l,0,1);ctx.font='800 19px system-ui';const w=ctx.measureText(msg.txt).width+30;ctx.fillStyle='rgba(0,0,0,.45)';rr(W/2-w/2,ty,w,40,14);ctx.fill();ctx.fillStyle='#fff';ctx.textAlign='center';ctx.fillText(msg.txt,W/2,ty+27);ctx.globalAlpha=1;ty+=48}
  ctx.textAlign='center';ctx.font='900 18px system-ui';
  if(P.wob>.15){ctx.fillStyle=`rgba(255,90,90,${.6+.3*Math.sin(t*20)})`;ctx.fillText('Glider! Sæt farten ned',W/2,ty+20);ty+=28}
- const bi=Math.floor(P.z/SEG);if(!P.air&&state==='play'&&segs.slice(bi,bi+30).some(s=>s.lip)){ctx.fillStyle='rgba(255,150,70,.95)';ctx.fillText('Hopkant forude – få fart på!',W/2,ty+20)}}
+ const bi=Math.floor(P.z/SEG),cs=segAt(P.z);if(cs.tube&&(cs.uw||0)>.2){ctx.fillStyle='rgba(180,240,255,.9)';ctx.fillText('Under vandet! 🐟',W/2,ty+20);ty+=28}else if(segs.slice(bi,bi+25).some(s=>s.tube)&&!cs.tube){ctx.fillStyle='rgba(180,240,255,.95)';ctx.fillText('Røret ned under vandet forude',W/2,ty+20);ty+=28}else if(segs.slice(bi,bi+25).some(s=>s.canyon)&&!cs.canyon){ctx.fillStyle='rgba(220,235,255,.95)';ctx.fillText('Kløft forude',W/2,ty+20);ty+=28}
+ if(!P.air&&state==='play'&&segs.slice(bi,bi+30).some(s=>s.lip)){ctx.fillStyle='rgba(255,150,70,.95)';ctx.fillText('Hopkant forude – få fart på!',W/2,ty+20)}}
 /* ---------- input ---------- */
 const keys={l:false,r:false,u:false,d:false};let joy=null;
 cv.addEventListener('pointerdown',e=>{au();if(state!=='play'||paused)return;joy={id:e.pointerId,x0:e.clientX,y0:e.clientY,dx:0,dy:0}});
@@ -228,7 +271,7 @@ function gameOver(){const m=Math.floor(P.z/100),total=m+fishN*10,nb=total>best;i
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'&&!paused){paused=true;showPause()}});
 let last=performance.now();
 function loop(now){const dt=Math.min(.033,(now-last)/1000);last=now;update(dt);render();requestAnimationFrame(loop)}
-window.__isb={get tin(){return[steerIn,fwdIn]},get s(){const s=segAt(P.z);return{state,lives,fishN,m:Math.floor(P.z/100),P:{z:P.z,x:P.x,v:P.v,h:P.h,air:P.air,st:P.st,wob:P.wob},seg:{k:s.k,hw:s.hw,curve:s.curve}}},keys,ahead:n=>segs.slice(Math.floor(P.z/SEG),Math.floor(P.z/SEG)+n).map(s=>({k:s.k,lip:s.lip?1:0,c:s.curve,hw:s.hw,b:s.spr.filter(o=>o.t==='berg'&&!o.got).map(o=>o.x)}))};
+window.__isb={segInfo(){const s=segAt(P.z);return (s.wall?'wall':'')+(s.canyon?'canyon':'')+(s.tube?'tube':'')},get tin(){return[steerIn,fwdIn]},get s(){const s=segAt(P.z);return{state,lives,fishN,m:Math.floor(P.z/100),P:{z:P.z,x:P.x,v:P.v,h:P.h,air:P.air,st:P.st,wob:P.wob},seg:{k:s.k,hw:s.hw,curve:s.curve}}},keys,ahead:n=>segs.slice(Math.floor(P.z/SEG),Math.floor(P.z/SEG)+n).map(s=>({k:s.k,lip:s.lip?1:0,c:s.curve,hw:s.hw,b:s.spr.filter(o=>o.t==='berg'&&!o.got).map(o=>o.x)}))};
 showStart();requestAnimationFrame(loop);
 try{if('serviceWorker' in navigator&&isSecureContext)navigator.serviceWorker.register('../../sw.js',{scope:'../../'}).catch(()=>{})}catch(e){}
 }
