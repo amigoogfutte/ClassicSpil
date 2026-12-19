@@ -103,5 +103,12 @@
     "tekst": "Skøjt med pingvinen Pip ud over isbanen på havet – set bagfra. Vip telefonen til siden for at dreje og frem/tilbage for fart. Undgå isbjergene, hop over vandet og hold dig på isen.",
     "farve": "#1b3a6b",
     "tilføjet": "2026-12-17"
+  },
+  {
+    "id": "millemus",
+    "navn": "Mille Mus",
+    "tekst": "Spis alle ostekrummerne i labyrinten og pas på de fire katte. Tag en stor ost, så bliver kattene svimle, og du kan jage dem hjem.",
+    "farve": "#2f5bd8",
+    "tilføjet": "2026-12-19"
   }
 ]
