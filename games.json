@@ -110,5 +110,33 @@
     "tekst": "Spis alle ostekrummerne i labyrinten og pas på de fire katte. Tag en stor ost, så bliver kattene svimle, og du kan jage dem hjem.",
     "farve": "#2f5bd8",
     "tilføjet": "2026-12-19"
+  },
+  {
+    "id": "skak",
+    "navn": "Skak",
+    "tekst": "Klassisk skak mod computeren (let, mellem, svær) eller mod en ven på samme telefon.",
+    "farve": "#5a3d24",
+    "tilføjet": "2026-12-19"
+  },
+  {
+    "id": "moelle",
+    "navn": "Mølle",
+    "tekst": "Lav tre på stribe og tag modstanderens brikker. Mod computeren eller 2 spillere.",
+    "farve": "#2f7a4d",
+    "tilføjet": "2026-12-19"
+  },
+  {
+    "id": "dam",
+    "navn": "Dam",
+    "tekst": "Slå modstanderens brikker og få dine brikker forvandlet til damer. Mod computeren eller 2 spillere.",
+    "farve": "#b5202f",
+    "tilføjet": "2026-12-19"
+  },
+  {
+    "id": "ludo",
+    "navn": "Ludo",
+    "tekst": "Op til 4 spillere – mennesker eller computer. Slå en 6'er for at komme ud, og få alle brikker i mål.",
+    "farve": "#2f6fe0",
+    "tilføjet": "2026-12-19"
   }
 ]

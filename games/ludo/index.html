@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="da"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1c2a4a">
+<title>Ludo</title>
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../../icons/icon-180.png">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#1c2a4a;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font-family:ui-rounded,-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;color:#fff;touch-action:manipulation}
+#top{position:fixed;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top) + 6px) 10px 6px;display:flex;align-items:center;gap:8px;z-index:5;background:linear-gradient(#263a63,#1c2a4a)}
+#home{color:#fff;text-decoration:none;font-size:34px;font-weight:700;line-height:1;width:32px;height:44px;display:flex;align-items:center}
+#ttl{font-weight:900;font-size:18px}
+#tb{margin-left:auto;display:flex;gap:6px}
+#tb button{font:inherit;font-weight:800;font-size:14px;color:#fff;background:rgba(255,255,255,.12);border:0;border-radius:12px;padding:8px 11px;min-height:36px}
+#wrap{position:fixed;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;gap:14px;padding:8px 8px calc(env(safe-area-inset-bottom) + 8px)}
+body.port #wrap{flex-direction:column}
+canvas{width:var(--bs);height:var(--bs);display:block;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+#side{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:150px}
+#die{width:84px;height:84px;border-radius:18px;border:0;background:#fff;box-shadow:0 5px 0 #b8c0d6;position:relative;cursor:pointer;padding:0}
+#die.go{animation:wob 1s infinite}
+#die.off{opacity:.55}
+@keyframes wob{50%{transform:translateY(-4px) rotate(-4deg)}}
+#die i{position:absolute;width:16px;height:16px;border-radius:50%;background:#1c2a4a}
+#status{font-weight:800;font-size:16px;min-height:44px;text-align:center;max-width:300px}
+#ov{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(5,10,25,.6);z-index:9;padding:18px}
+#ov>div{background:#fff;color:#1c2a4a;border-radius:24px;padding:22px;width:100%;max-width:360px;text-align:center}
+#ov h2{margin:0 0 6px;font-size:28px}#ov p{margin:0 0 12px;line-height:1.35}
+#ov button{font:inherit;font-weight:800;font-size:17px;border:0;border-radius:14px;min-height:48px;width:100%;margin:5px 0;color:#fff;background:#2f6fe0;box-shadow:0 3px 0 #1a4396;cursor:pointer}
+#ov .pl{display:flex;align-items:center;gap:8px;margin:6px 0}
+#ov .pl b{width:22px;height:22px;border-radius:50%;flex:none}
+#ov .pl span{width:44px;text-align:left;font-weight:800}
+#ov .pl button{margin:0;min-height:40px;font-size:14px;background:#eef1f8;color:#1c2a4a;box-shadow:0 2px 0 #c8cfe0;flex:1}
+#ov .pl button.on{background:#1c2a4a;color:#fff;box-shadow:0 2px 0 #000}
+</style></head><body>
+<div id="top"><a id="home" href="../../" aria-label="Tilbage til Spil">‹</a><span id="ttl">Ludo</span><div id="tb"><button id="new">Nyt spil</button></div></div>
+<div id="wrap"><canvas id="c"></canvas><div id="side"><button id="die" aria-label="Slå med terningen"></button><div id="status"></div></div></div>
+<div id="ov"><div id="ovb"></div></div>
+<script>
+{
+const $=id=>document.getElementById(id),cv=$('c'),ctx=cv.getContext('2d');
+const COL=['#f5c518','#2fa84f','#e23b3b','#2f6fe0'],DARK=['#b88f00','#1c7536','#a11f1f','#1b47a3'],NAME=['Gul','Grøn','Rød','Blå'];
+// track
+const PATH=[];
+const seg=(x0,y0,dx,dy,n)=>{for(let i=0;i<n;i++)PATH.push([x0+dx*i,y0+dy*i])};
+seg(1,6,1,0,5);seg(6,5,0,-1,6);seg(7,0,1,0,1);seg(8,0,0,1,6);seg(9,6,1,0,6);seg(14,7,0,1,1);seg(14,8,-1,0,6);seg(8,9,0,1,6);seg(7,14,-1,0,1);seg(6,14,0,-1,6);seg(5,8,-1,0,6);seg(0,7,0,-1,1);seg(0,6,0,0,1);
+const HOMECOL=[[1,7,1,0],[7,1,0,1],[13,7,-1,0],[7,13,0,-1]].map(([x,y,dx,dy])=>Array.from({length:5},(_,i)=>[x+dx*i,y+dy*i]));
+const YARD=[[0,0],[9,0],[9,9],[0,9]].map(([x,y])=>[[1.8,1.8],[4.2,1.8],[1.8,4.2],[4.2,4.2]].map(([a,b])=>[x+a,y+b]));
+const GOAL=[[6.55,7.5],[7.5,6.55],[8.45,7.5],[7.5,8.45]];
+const GLOBES=new Set();for(let k=0;k<4;k++){GLOBES.add(13*k);GLOBES.add(13*k+8)}
+const STARS=[5,11,18,24,31,37,44,50];// steps (same for every player relative to own start)
+const STARIDX=new Set();for(let k=0;k<4;k++)for(const s of[5,11])STARIDX.add(13*k+s);
+let players=[1,2,2,2];// 0 off,1 human,2 computer
+try{const o=JSON.parse(localStorage.getItem('ludo_opt')||'null');if(o&&o.length===4)players=o}catch(e){}
+let P,cur,roll=0,phase='menu',tries=0,movable=[],anim=null,finished=[],msg='',sixCount=0;
+const idx=(k,s)=>(13*k+s)%52;
+function cellOf(k,s,i){if(s<0)return YARD[k][i];if(s>=56)return GOAL[k];if(s>50)return HOMECOL[k][s-51].map(v=>v+.5);const p=PATH[idx(k,s)];return[p[0]+.5,p[1]+.5]}
+function target(k,s,d){if(s>=56)return null;if(s<0)return d===6?0:null;let n=s+d;if(n>56)n=112-n;return n}
+function starJump(n){if(n<=50&&STARS.includes(n)){if(n===50)return 56;return STARS[STARS.indexOf(n)+1]}return n}
+function others(k,n){const out=[];if(n<0||n>50)return out;const ix=idx(k,n);for(let o=0;o<4;o++){if(o===k||!players[o])continue;P[o].forEach((s,i)=>{if(s>=0&&s<=50&&idx(o,s)===ix)out.push([o,i])})}return out}
+function outcome(k,i,d){const s=P[k][i],t=target(k,s,d);if(t===null)return null;let land=t;const res={from:s,to:t,final:t,knock:[],dies:false,jump:false};
+  const occ=others(k,land);
+  if(s<0){res.knock=occ;return res}
+  if(occ.length){const ix=idx(k,land);
+    if(GLOBES.has(ix)||occ.length>=2){res.dies=true;res.final=-1;return res}
+    res.knock=occ}
+  const j=starJump(land);if(j!==land&&!res.knock.length){res.jump=true;const occ2=others(k,j);
+    if(j<=50&&occ2.length){const ix=idx(k,j);if(GLOBES.has(ix)||occ2.length>=2){res.dies=true;res.final=-1;return res}res.knock=occ2}res.final=j}
+  return res}
+function canMove(k,d){return P[k].map((_,i)=>i).filter(i=>outcome(k,i,d)!==null)}
+// ---------- drawing ----------
+let S=40;
+function cellRect(x,y,fill){ctx.fillStyle=fill;ctx.fillRect(x*S,y*S,S,S);ctx.strokeStyle='#9aa3b8';ctx.lineWidth=1;ctx.strokeRect(x*S+.5,y*S+.5,S-1,S-1)}
+function star(cx,cy,r,col){ctx.fillStyle=col;ctx.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?r*.45:r;ctx.lineTo(cx+Math.cos(a)*rr,cy+Math.sin(a)*rr)}ctx.closePath();ctx.fill()}
+function globe(cx,cy,r,col){ctx.strokeStyle=col;ctx.lineWidth=Math.max(1.2,S*.05);ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.stroke();ctx.beginPath();ctx.ellipse(cx,cy,r*.45,r,0,0,7);ctx.stroke();ctx.beginPath();ctx.moveTo(cx-r,cy);ctx.lineTo(cx+r,cy);ctx.stroke()}
+function drawPiece(x,y,k,hl,n){const r=S*.36,cx=x*S,cy=y*S;
+  ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(cx,cy+r*.75,r*.9,r*.35,0,0,7);ctx.fill();
+  ctx.fillStyle=DARK[k];ctx.beginPath();ctx.arc(cx,cy+r*.12,r,0,7);ctx.fill();
+  ctx.fillStyle=COL[k];ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.5)';ctx.beginPath();ctx.arc(cx-r*.3,cy-r*.3,r*.3,0,7);ctx.fill();
+  ctx.strokeStyle='#fff';ctx.lineWidth=Math.max(1.5,S*.05);ctx.beginPath();ctx.arc(cx,cy,r*.55,0,7);ctx.stroke();
+  if(n>1){ctx.fillStyle='#fff';ctx.font=`900 ${S*.38}px ui-rounded,system-ui,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(n,cx,cy+1)}
+  if(hl){const t=performance.now()/200;ctx.strokeStyle='#fff';ctx.lineWidth=S*.08;ctx.setLineDash([S*.15,S*.1]);ctx.lineDashOffset=t*4;ctx.beginPath();ctx.arc(cx,cy,r*1.25,0,7);ctx.stroke();ctx.setLineDash([])}}
+function draw(){
+  const W=cv.width;S=W/15;ctx.fillStyle='#fff';ctx.fillRect(0,0,W,W);
+  [[0,0],[9,0],[9,9],[0,9]].forEach(([x,y],k)=>{ctx.fillStyle=players[k]?COL[k]:'#d5d9e3';ctx.fillRect(x*S,y*S,6*S,6*S);ctx.fillStyle='#fff';const m=.8*S;ctx.beginPath();ctx.roundRect?ctx.roundRect(x*S+m,y*S+m,6*S-2*m,6*S-2*m,S*.5):ctx.rect(x*S+m,y*S+m,6*S-2*m,6*S-2*m);ctx.fill();
+    for(const [a,b] of YARD[k]){ctx.fillStyle=players[k]?COL[k]+'55':'#e6e9f0';ctx.beginPath();ctx.arc(a*S,b*S,S*.5,0,7);ctx.fill()}});
+  PATH.forEach(([x,y],i)=>{const k=i%13===0?i/13:-1;cellRect(x,y,k>=0&&players[k]?COL[k]:'#fff');
+    if(GLOBES.has(i))globe((x+.5)*S,(y+.5)*S,S*.3,k>=0?'#fff':'#5a6582');if(STARIDX.has(i))star((x+.5)*S,(y+.5)*S,S*.36,'#5a6582')});
+  HOMECOL.forEach((h,k)=>h.forEach(([x,y])=>cellRect(x,y,players[k]?COL[k]:'#d5d9e3')));
+  // centre triangles
+  const c=[[6,6],[9,6],[9,9],[6,9]];const tri=[[0,3,0],[0,1,1],[1,2,2],[2,3,3]];
+  [[c[0],c[3]],[c[0],c[1]],[c[1],c[2]],[c[3],c[2]]].forEach(([a,b],k)=>{ctx.fillStyle=players[k]?COL[k]:'#d5d9e3';ctx.beginPath();ctx.moveTo(a[0]*S,a[1]*S);ctx.lineTo(b[0]*S,b[1]*S);ctx.lineTo(7.5*S,7.5*S);ctx.closePath();ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke()});
+  // pieces grouped by spot
+  const groups=new Map();
+  for(let k=0;k<4;k++){if(!players[k])continue;P[k].forEach((s,i)=>{if(anim&&anim.k===k&&anim.i===i)return;const [x,y]=cellOf(k,s,i);const key=s<0?`y${k}${i}`:`${x.toFixed(2)},${y.toFixed(2)}`;if(!groups.has(key))groups.set(key,[]);groups.get(key).push([k,i,x,y])})}
+  for(const g of groups.values()){const byK={};for(const e of g)(byK[e[0]]=byK[e[0]]||[]).push(e);const ks=Object.keys(byK);
+    ks.forEach((k,j)=>{const e=byK[k][0],off=ks.length>1?(j-(ks.length-1)/2)*.28:0;const hl=byK[k].some(x=>+k===cur&&movable.includes(x[1])&&phase==='pick'&&players[cur]===1);drawPiece(e[2]+off,e[3]+off*.3,+k,hl,byK[k].length)})}
+  if(anim){const a=anim,t=Math.min(1,a.t),seg=Math.min(a.path.length-2,Math.floor(t*(a.path.length-1))),f=t*(a.path.length-1)-seg;const p0=a.path[seg],p1=a.path[seg+1]||p0;
+    const x=p0[0]+(p1[0]-p0[0])*f,y=p0[1]+(p1[1]-p0[1])*f-Math.sin(f*Math.PI)*.35;drawPiece(x,y,a.k,false,1)}
+}
+// ---------- dice ----------
+const PIPS={1:[[50,50]],2:[[28,28],[72,72]],3:[[28,28],[50,50],[72,72]],4:[[28,28],[72,28],[28,72],[72,72]],5:[[28,28],[72,28],[50,50],[28,72],[72,72]],6:[[28,25],[72,25],[28,50],[72,50],[28,75],[72,75]]};
+function showDie(v){const d=$('die');d.innerHTML=(PIPS[v]||[]).map(([x,y])=>`<i style="left:calc(${x}% - 8px);top:calc(${y}% - 8px)"></i>`).join('');d.style.boxShadow=`0 5px 0 ${DARK[cur]}`;d.style.outline=`4px solid ${COL[cur]}`}
+let AC=null;function audio(){try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}}
+function snd(f,d,v,type){try{if(!AC)return;const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.type=type||'triangle';o.frequency.value=f;g.gain.setValueAtTime(v||.07,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d)}catch(e){}}
+function setStatus(){const h=players[cur]===1;let t='';
+  if(phase==='roll')t=h?`${NAME[cur]}: slå med terningen`:`${NAME[cur]} (computer) slår…`;
+  else if(phase==='pick')t=h?`${NAME[cur]}: vælg en brik`:`${NAME[cur]} tænker…`;
+  if(msg)t=msg+'\n'+t;$('status').innerText=t;$('die').className=(phase==='roll'&&h)?'go':(phase==='roll'?'':'off')}
+// ---------- flow ----------
+function allHome(k){return P[k].every(s=>s<0||s>=56)}
+function startTurn(){roll=0;sixCount=0;tries=allHome(cur)?3:1;phase='roll';movable=[];setStatus();if(players[cur]===2)setTimeout(doRoll,480)}
+function doRoll(){if(phase!=='roll')return;phase='rolling';let n=0;const spin=setInterval(()=>{showDie(1+Math.floor(Math.random()*6));snd(500+Math.random()*300,.03,.03,'square');if(++n>7){clearInterval(spin);rolled(1+Math.floor(Math.random()*6))}},60)}
+function rolled(v){roll=v;showDie(v);tries--;movable=canMove(cur,v);msg='';
+  if(!movable.length){if(tries>0){phase='roll';msg=v===6?'':'Prøv igen';setStatus();if(players[cur]===2)setTimeout(doRoll,450);return}
+    phase='wait';msg='Ingen træk';setStatus();setTimeout(nextPlayer,900);return}
+  phase='pick';setStatus();
+  if(players[cur]===2)setTimeout(()=>move(aiChoose()),450);
+  else if(movable.length===1||new Set(movable.map(i=>P[cur][i])).size===1)setTimeout(()=>{if(phase==='pick')move(movable[0])},450)}
+function aiChoose(){let best=movable[0],bs=-1e9;for(const i of movable){const o=outcome(cur,i,roll);let s=Math.random()*3;
+  if(o.from<0)s+=60;if(o.final>=56)s+=90;s+=o.knock.length*110;if(o.dies)s-=250;if(o.jump)s+=25;
+  if(o.final>50&&o.final<56)s+=35;else if(o.final>=0&&o.final<=50){if(GLOBES.has(idx(cur,o.final)))s+=25;else s-=danger(cur,o.final)*30}
+  if(o.from>=0&&o.from<=50&&!GLOBES.has(idx(cur,o.from)))s+=danger(cur,o.from)*20;s+=o.final/10;if(s>bs){bs=s;best=i}}return best}
+function danger(k,s){const ix=idx(k,s);let n=0;for(let o=0;o<4;o++){if(o===k||!players[o])continue;for(const t of P[o]){if(t<0||t>50)continue;const d=(ix-idx(o,t)+52)%52;if(d>=1&&d<=6)n++}}return n}
+function move(i){if(phase!=='pick'||!movable.includes(i))return;phase='anim';const k=cur,o=outcome(k,i,roll);
+  const path=[cellOf(k,o.from,i)];if(o.from<0)path.push(cellOf(k,0,i));else{let s=o.from,dir=1;for(let n=0;n<roll;n++){if(s+dir>56)dir=-1;s+=dir;path.push(cellOf(k,s,i))}}
+  if(o.jump&&!o.dies)path.push(cellOf(k,o.final,i));if(o.dies)path.push(cellOf(k,-1,i));
+  anim={k,i,path,t:0,dur:.11*(path.length-1)+.05,done:()=>{P[k][i]=o.final;for(const [ok,oi] of o.knock)P[ok][oi]=-1;anim=null;
+    if(o.knock.length){snd(180,.35,.09,'sawtooth');msg=`${NAME[k]} slog ${o.knock.map(([ok])=>NAME[ok]).join(' og ')} hjem!`}
+    else if(o.dies){snd(140,.4,.09,'sawtooth');msg=`${NAME[k]} ramte en klode og må hjem`}else if(o.final>=56){snd(880,.2);setTimeout(()=>snd(1175,.25),120);msg=`${NAME[k]} fik en brik i mål!`}else if(o.jump){snd(990,.15);msg='Stjerne – hop!'}else msg='';
+    if(P[k].every(s=>s>=56)&&!finished.includes(k)){finished.push(k);msg=`${NAME[k]} er færdig! 🎉`;
+      const left=[0,1,2,3].filter(x=>players[x]&&!finished.includes(x));if(left.length<=1||!left.some(x=>players[x]===1)&&finished.some(x=>players[x]===1)&&false){return endGame()}
+      if(left.length<=1)return endGame()}
+    if(roll===6&&!finished.includes(k)){phase='roll';tries=allHome(k)?3:1;movable=[];msg=(msg?msg+' ':'')+'Seks – slå igen!';setStatus();if(players[k]===2)setTimeout(doRoll,480);return}
+    setTimeout(nextPlayer,msg?700:250);setStatus()}};
+  setStatus()}
+function nextPlayer(){msg='';let n=cur;for(let j=0;j<4;j++){n=(n+1)%4;if(players[n]&&!finished.includes(n))break}cur=n;showDie(0);startTurn()}
+function endGame(){phase='over';const left=[0,1,2,3].filter(x=>players[x]&&!finished.includes(x));const order=finished.concat(left);
+  setTimeout(()=>showOv(`<h2>${NAME[order[0]]} vandt! 🏆</h2><p>${order.map((k,j)=>`${j+1}. ${NAME[k]}${players[k]===2?' (computer)':''}`).join('<br>')}</p><button id="o1">Nyt spil</button>`,()=>{$('o1').onclick=menu}),600)}
+cv.addEventListener('click',e=>{audio();if(phase!=='pick'||players[cur]!==1)return;const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*15,y=(e.clientY-r.top)/r.height*15;
+  let best=null,bd=1e9;for(const i of movable){const [px,py]=cellOf(cur,P[cur][i],i),d=Math.hypot(px-x,py-y);if(d<bd){bd=d;best=i}}if(best!==null&&bd<1.3)move(best)});
+$('die').onclick=()=>{audio();if(phase==='roll'&&players[cur]===1)doRoll()};
+function showOv(h,bind){$('ovb').innerHTML=h;$('ov').style.display='flex';bind&&bind()}
+function hideOv(){$('ov').style.display='none'}
+function newGame(){P=[0,1,2,3].map(()=>[-1,-1,-1,-1]);finished=[];msg='';anim=null;try{localStorage.setItem('ludo_opt',JSON.stringify(players))}catch(e){}
+  cur=players.indexOf(1)>=0?players.indexOf(1):players.findIndex(x=>x);hideOv();showDie(0);startTurn()}
+function menu(){phase='menu';const lab=['Fra','Menneske','Computer'];
+  showOv(`<h2>Ludo</h2><p>Slå en 6'er for at komme ud. Stjerner hopper videre, kloder er sikre. Få alle fire brikker i mål.</p>`+
+    [0,1,2,3].map(k=>`<div class="pl"><b style="background:${COL[k]}"></b><span>${NAME[k]}</span>${[1,2,0].map(v=>`<button data-k="${k}" data-v="${v}" class="${players[k]===v?'on':''}">${lab[v]}</button>`).join('')}</div>`).join('')+
+    `<button id="go" style="margin-top:12px">Start</button><p id="err" style="color:#c22;margin:4px 0 0;font-weight:700"></p>`,()=>{
+    document.querySelectorAll('[data-k]').forEach(x=>x.onclick=()=>{players[+x.dataset.k]=+x.dataset.v;menu()});
+    $('go').onclick=()=>{if(players.filter(Boolean).length<2){$('err').textContent='Der skal være mindst 2 spillere';return}audio();newGame()}})}
+$('new').onclick=menu;
+function resize(){const top=$('top').offsetHeight,W=innerWidth,H=innerHeight,port=H>W;document.body.classList.toggle('port',port);$('wrap').style.top=top+'px';
+  const bs=Math.floor(port?Math.min(W-20,H-top-170,640):Math.min(H-top-24,W-200,640));document.documentElement.style.setProperty('--bs',bs+'px');const d=Math.min(devicePixelRatio||1,3);cv.width=cv.height=Math.round(bs*d)}
+addEventListener('resize',resize);resize();
+let last=performance.now();function loop(now){const dt=(now-last)/1000;last=now;if(anim){anim.t+=dt/anim.dur;if(anim.t>=1){const f=anim.done;anim.t=1;draw();f();if(anim&&anim.t>=1)anim=null}else if(Math.floor(anim.t*(anim.path.length-1))!==anim.ls){anim.ls=Math.floor(anim.t*(anim.path.length-1));snd(620,.04,.04)}}draw();requestAnimationFrame(loop)}
+P=[0,1,2,3].map(()=>[-1,-1,-1,-1]);cur=0;requestAnimationFrame(loop);showDie(0);menu();
+try{if('serviceWorker' in navigator&&isSecureContext)navigator.serviceWorker.register('../../sw.js',{scope:'../../'}).catch(()=>{})}catch(e){}
+window.__lu={get phase(){return phase},get P(){return P},get cur(){return cur},get finished(){return finished},setPlayers:p=>players=p,newGame,PATH};
+}
+</script>
+</body></html>

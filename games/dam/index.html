@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="da"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#3a1620">
+<title>Dam</title>
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../../icons/icon-180.png">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#3a1620;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font-family:ui-rounded,-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;color:#fff;touch-action:manipulation}
+#top{position:fixed;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top) + 6px) 10px 6px;display:flex;align-items:center;gap:8px;z-index:5;background:linear-gradient(#4d1f2b,#3a1620)}
+#home{color:#fff;text-decoration:none;font-size:34px;font-weight:700;line-height:1;width:32px;height:44px;display:flex;align-items:center}
+#ttl{font-weight:900;font-size:18px}
+#tb{margin-left:auto;display:flex;gap:6px}
+#tb button{font:inherit;font-weight:800;font-size:14px;color:#fff;background:rgba(255,255,255,.12);border:0;border-radius:12px;padding:8px 11px;min-height:36px}
+#wrap{position:fixed;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:8px 8px calc(env(safe-area-inset-bottom) + 8px)}
+#status{font-weight:800;font-size:17px;min-height:24px;text-align:center}
+.score{font-weight:800;font-size:14px;opacity:.85;min-height:20px}
+#board{display:grid;grid-template-columns:repeat(8,1fr);width:var(--bs);height:var(--bs);border-radius:10px;overflow:hidden;box-shadow:0 0 0 6px #6e2a3a,0 10px 30px rgba(0,0,0,.5)}
+.sq{position:relative;display:flex;align-items:center;justify-content:center}
+.l{background:#f3e3c3}.d{background:#7a4a2e}
+.sq.sel{background:#4f8a3a}.sq.last{box-shadow:inset 0 0 0 100px rgba(255,214,70,.25)}
+.dot{position:absolute;width:30%;aspect-ratio:1;border-radius:50%;background:rgba(120,230,120,.6)}
+.pc{width:80%;height:80%;border-radius:50%;position:relative;transition:transform .15s}
+.pc.w{background:radial-gradient(circle at 40% 35%,#fffaf0,#e8dcc2 60%,#b9a682);box-shadow:0 3px 0 #8a7a5c,0 5px 6px rgba(0,0,0,.45)}
+.pc.b{background:radial-gradient(circle at 40% 35%,#e0505e,#b5202f 60%,#7a1020);box-shadow:0 3px 0 #500812,0 5px 6px rgba(0,0,0,.45)}
+.pc::after{content:"";position:absolute;inset:18%;border-radius:50%;border:2px solid rgba(0,0,0,.15)}
+.pc.k::before{content:"♛\FE0E";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:calc(var(--bs)/16);color:#ffd23d;text-shadow:0 1px 0 #8a6a00;z-index:2}
+.pc.must{animation:pulse 1s infinite}
+@keyframes pulse{50%{transform:scale(1.08)}}
+#ov{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(20,5,10,.6);z-index:9;padding:18px}
+#ov>div{background:#fff;color:#3a1620;border-radius:24px;padding:22px;width:100%;max-width:340px;text-align:center}
+#ov h2{margin:0 0 6px;font-size:28px}#ov p{margin:0 0 12px;line-height:1.35}
+#ov button{font:inherit;font-weight:800;font-size:17px;border:0;border-radius:14px;min-height:48px;width:100%;margin:5px 0;color:#fff;background:#b5202f;box-shadow:0 3px 0 #6e0f1a;cursor:pointer}
+#ov button.alt{background:#f3e9e3;color:#3a1620;box-shadow:0 3px 0 #d8c8be}
+#ov .row{display:flex;gap:6px}#ov .row button{flex:1}
+#ov button.on{background:#d98b2b;box-shadow:0 3px 0 #9a5d14;color:#fff}
+</style></head><body>
+<div id="top"><a id="home" href="../../" aria-label="Tilbage til Spil">‹</a><span id="ttl">Dam</span><div id="tb"><button id="undo">↶ Fortryd</button><button id="new">Nyt</button></div></div>
+<div id="wrap"><div class="score" id="sc2"></div><div id="board"></div><div class="score" id="sc1"></div><div id="status"></div></div>
+<div id="ov"><div id="ovb"></div></div>
+<script>
+{
+const $=id=>document.getElementById(id);
+// board: 64 cells, 0 empty; 1 white man, 2 red man, 3 white king, 4 red king. White (1) at bottom moves up.
+let B,turn,hist,mode='ai',aiPlayer=2,level=2,sel=null,moves=[],thinking=false,over=false,last=null,quiet=0;
+try{const o=JSON.parse(localStorage.getItem('dam_opt')||'{}');if(o.mode)mode=o.mode;if(o.aiPlayer)aiPlayer=o.aiPlayer;if(o.level)level=o.level}catch(e){}
+const owner=v=>v?(v===1||v===3?1:2):0,king=v=>v>2;
+const DIAG=[[-1,-1],[-1,1],[1,-1],[1,1]];
+function init(){const b=Array(64).fill(0);for(let r=0;r<8;r++)for(let c=0;c<8;c++)if((r+c)%2){if(r<3)b[r*8+c]=2;else if(r>4)b[r*8+c]=1}return b}
+const on=(r,c)=>r>=0&&r<8&&c>=0&&c<8;
+function captures(b,from,p,isK,path,caps,out){
+  const r=from>>3,c=from&7;let found=false;
+  for(const [dr,dc] of DIAG){
+    if(isK){let rr=r+dr,cc=c+dc;while(on(rr,cc)&&!b[rr*8+cc])rr+=dr,cc+=dc;
+      if(!on(rr,cc))continue;const mid=rr*8+cc;if(owner(b[mid])!==3-p||caps.includes(mid))continue;
+      let lr=rr+dr,lc=cc+dc;while(on(lr,lc)&&!b[lr*8+lc]){const to=lr*8+lc;found=true;
+        const nb=b.slice();nb[to]=nb[from];nb[from]=0;
+        captures(nb,to,p,true,path.concat(to),caps.concat(mid),out);lr+=dr;lc+=dc}}
+    else{const mr=r+dr,mc=c+dc,lr=r+2*dr,lc=c+2*dc;if(!on(lr,lc))continue;const mid=mr*8+mc,to=lr*8+lc;
+      if(owner(b[mid])===3-p&&!caps.includes(mid)&&!b[to]){found=true;const nb=b.slice();nb[to]=nb[from];nb[from]=0;
+        captures(nb,to,p,false,path.concat(to),caps.concat(mid),out)}}
+  }
+  if(!found&&caps.length)out.push({path,caps});
+}
+function genMoves(b,p){
+  const caps=[],plain=[];
+  for(let i=0;i<64;i++){if(owner(b[i])!==p)continue;const isK=king(b[i]);captures(b,i,p,isK,[i],[],caps);
+    if(caps.length)continue;const r=i>>3,c=i&7;
+    for(const [dr,dc] of DIAG){if(!isK&&dr!==(p===1?-1:1))continue;let rr=r+dr,cc=c+dc;
+      while(on(rr,cc)&&!b[rr*8+cc]){plain.push({path:[i,rr*8+cc],caps:[]});if(!isK)break;rr+=dr;cc+=dc}}}
+  return caps.length?caps:plain;
+}
+function apply(b,m){const nb=b.slice();const f=m.path[0],t=m.path[m.path.length-1];let v=nb[f];nb[f]=0;for(const c of m.caps)nb[c]=0;
+  const r=t>>3;if(v===1&&r===0)v=3;if(v===2&&r===7)v=4;nb[t]=v;return nb}
+function evalB(b,p){let s=0;for(let i=0;i<64;i++){const v=b[i];if(!v)continue;const o=owner(v),r=i>>3,c=i&7;
+  let w=king(v)?320:100+(o===1?(7-r):r)*4+((c>1&&c<6)?3:0)+((o===1&&r===7)||(o===2&&r===0)?6:0);s+=o===p?w:-w}return s}
+function nega(b,p,d,a,bt){const ms=genMoves(b,p);if(!ms.length)return -10000-d;if(d<=0&&!ms[0].caps.length)return evalB(b,p);if(d<-4)return evalB(b,p);
+  let best=-1e9;for(const m of ms){const sc=-nega(apply(b,m),3-p,d-1,-bt,-a);if(sc>best)best=sc;if(sc>a)a=sc;if(a>=bt)break}return best}
+function aiPick(){const ms=genMoves(B,turn);if(!ms.length)return null;const depth=level===1?1:level===2?3:6;let best=null,bs=-1e9;
+  for(const m of ms){const sc=-nega(apply(B,m),3-turn,depth-1,-1e9,-bs+1)+Math.random()*(level===1?70:3);if(sc>bs){bs=sc;best=m}}return best}
+// UI
+const board=$('board');let cells=[];
+const flip=()=>mode==='ai'&&aiPlayer===1;
+function build(){board.innerHTML='';cells=[];for(let v=0;v<64;v++){const i=flip()?63-v:v,r=i>>3,c=i&7;const d=document.createElement('div');d.className='sq '+((r+c)%2?'d':'l');d.onclick=()=>tap(i);board.appendChild(d);cells[i]=d}}
+let AC=null;function audio(){try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}}
+function snd(f,d,v){try{if(!AC)return;const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(v||.08,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d)}catch(e){}}
+const name=p=>mode==='ai'?(p===aiPlayer?'Computer':'Dig'):(p===1?'Hvid':'Rød');
+function render(){
+  const mustFrom=new Set(moves.length&&moves[0].caps.length?moves.map(m=>m.path[0]):[]);
+  for(let i=0;i<64;i++){const d=cells[i],r=i>>3,c=i&7;d.className='sq '+((r+c)%2?'d':'l');d.innerHTML='';
+    if(last&&(last.path[0]===i||last.path[last.path.length-1]===i))d.classList.add('last');
+    if(i===sel)d.classList.add('sel');
+    const v=B[i];if(v){const e=document.createElement('div');e.className='pc '+(owner(v)===1?'w':'b')+(king(v)?' k':'')+(mustFrom.has(i)&&human()&&sel===null?' must':'');d.appendChild(e)}}
+  if(sel!==null)for(const m of moves)if(m.path[0]===sel){const t=m.path[m.path.length-1];if(!cells[t].querySelector('.dot')){const e=document.createElement('div');e.className='dot';cells[t].appendChild(e)}}
+  const n=p=>B.filter(v=>owner(v)===p).length;
+  const top=flip()?1:2,bot=3-top;$('sc2').textContent=`${name(top)}: ${n(top)} brikker`;$('sc1').textContent=`${name(bot)}: ${n(bot)} brikker`;
+  const tt=mode==='ai'?(turn===aiPlayer?'Computerens tur':'Din tur'):name(turn)+'s tur';
+  $('status').textContent=over?'':thinking?'Computeren tænker…':tt+(moves.length&&moves[0].caps.length&&human()?' – du skal slå!':'');
+}
+const human=()=>!(mode==='ai'&&turn===aiPlayer)&&!over;
+function tap(i){audio();if(!human()||thinking)return;
+  if(sel!==null){const ms=moves.filter(m=>m.path[0]===sel&&m.path[m.path.length-1]===i);if(ms.length){ms.sort((a,b)=>b.caps.length-a.caps.length);play(ms[0]);return}}
+  if(moves.some(m=>m.path[0]===i)){sel=i}else sel=null;render()}
+function play(m){hist.push({B,turn,last,quiet});B=apply(B,m);last=m;sel=null;quiet=m.caps.length||!king(B[m.path[m.path.length-1]])?0:quiet+1;
+  snd(m.caps.length?200:360,.12);if(m.caps.length>1)setTimeout(()=>snd(260,.1),110);turn=3-turn;moves=genMoves(B,turn);render();
+  if(!moves.length){over=true;setTimeout(()=>endOv(3-turn),500);return}if(quiet>=50){over=true;setTimeout(()=>endOv(0),500);return}maybeAI()}
+function maybeAI(){if(over||mode!=='ai'||turn!==aiPlayer)return;thinking=true;render();setTimeout(()=>{const m=aiPick();thinking=false;if(m)play(m)},350)}
+function showOv(h,bind){$('ovb').innerHTML=h;$('ov').style.display='flex';bind&&bind()}
+function hideOv(){$('ov').style.display='none'}
+function endOv(w){const t=!w?'Uafgjort':mode==='ai'?(w===aiPlayer?'Computeren vandt':'Du vandt! 🎉'):(w===1?'Hvid':'Rød')+' vandt!';
+  showOv(`<h2>${t}</h2><button id="o1">Nyt spil</button><button id="o2" class="alt">Se brættet</button>`,()=>{$('o1').onclick=menu;$('o2').onclick=hideOv})}
+function newGame(){B=init();turn=1;hist=[];sel=null;last=null;over=false;quiet=0;moves=genMoves(B,turn);try{localStorage.setItem('dam_opt',JSON.stringify({mode,aiPlayer,level}))}catch(e){}build();hideOv();render();maybeAI()}
+function menu(){const opt={mode,aiPlayer,level};const b=(k,v,txt)=>`<button class="alt${opt[k]===v?' on':''}" data-k="${k}" data-v="${v}">${txt}</button>`;
+  showOv(`<h2>Dam</h2><p>Man skal slå, når man kan – også baglæns og flere i træk. Når en brik når over til den anden side, bliver den en dame, der må flytte langt.</p><div class="row">${b('mode','ai','Mod computer')}${b('mode','2p','2 spillere')}</div>
+  <div style="display:${mode==='ai'?'block':'none'}"><p style="margin:10px 0 4px">Du spiller med</p><div class="row">${b('aiPlayer',2,'Hvid (starter)')}${b('aiPlayer',1,'Rød')}</div>
+  <p style="margin:10px 0 4px">Sværhed</p><div class="row">${b('level',1,'Let')}${b('level',2,'Mellem')}${b('level',3,'Svær')}</div></div><button id="go" style="margin-top:12px">Start</button>`,()=>{
+  document.querySelectorAll('[data-k]').forEach(x=>x.onclick=()=>{const k=x.dataset.k,v=k==='mode'?x.dataset.v:+x.dataset.v;if(k==='mode')mode=v;if(k==='aiPlayer')aiPlayer=v;if(k==='level')level=v;menu()});
+  $('go').onclick=()=>{audio();newGame()}})}
+$('new').onclick=menu;
+$('undo').onclick=()=>{if(thinking||!hist.length)return;let h=hist.pop();if(mode==='ai'&&h.turn===aiPlayer&&hist.length)h=hist.pop();B=h.B;turn=h.turn;last=h.last;quiet=h.quiet;over=false;sel=null;moves=genMoves(B,turn);render();maybeAI()};
+function resize(){const top=$('top').offsetHeight;$('wrap').style.top=top+'px';document.documentElement.style.setProperty('--bs',Math.floor(Math.min(innerWidth-28,innerHeight-top-120,620))+'px')}
+addEventListener('resize',resize);resize();B=init();turn=1;hist=[];moves=[];build();render();menu();
+try{if('serviceWorker' in navigator&&isSecureContext)navigator.serviceWorker.register('../../sw.js',{scope:'../../'}).catch(()=>{})}catch(e){}
+window.__dam={apply,get B(){return B},get turn(){return turn},genMoves,aiPick,setLevel:v=>level=v};
+}
+</script>
+</body></html>
