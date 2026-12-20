@@ -40,6 +40,34 @@ a.g p{margin:0;color:var(--soft);font-size:15px}
 #btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
 #sh button,#sh a{font:inherit;font-weight:800;border:0;border-radius:14px;min-height:48px;display:flex;align-items:center;justify-content:center;background:var(--acc);color:#fff;text-decoration:none;cursor:pointer;box-shadow:0 3px 0 #b8362d}
 #sh .wide{width:100%;margin-top:8px}#sh .alt{background:#eef0fb;color:#1f2147;box-shadow:0 3px 0 #c8cbe0}
+#who{max-width:900px;margin:0 auto 14px;display:flex;gap:8px;flex-wrap:wrap}
+#who button{font:inherit;font-weight:800;border:0;border-radius:16px;min-height:48px;padding:0 16px;cursor:pointer;display:flex;align-items:center;gap:10px;color:#fff;background:var(--card);box-shadow:0 3px 0 rgba(0,0,0,.25)}
+#who button:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+#who #pbtn{flex:1;justify-content:flex-start}
+.dot{width:28px;height:28px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:900;font-size:14px;color:#fff;flex:none}
+.cnt{position:absolute;bottom:10px;right:12px;font-size:12px;font-weight:800;color:var(--yel)}
+.sheet2{position:fixed;inset:0;background:rgba(10,12,40,.55);display:none;align-items:flex-end;justify-content:center;z-index:11}
+.sheet2.on{display:flex}
+.sh2{background:#fff;color:#1f2147;width:100%;max-width:520px;max-height:85vh;overflow:auto;border-radius:24px 24px 0 0;padding:20px 18px calc(env(safe-area-inset-bottom) + 18px)}
+.sh2 h2{margin:4px 0 10px;font-size:22px}.sh2 p{margin:0 0 10px;color:#4a4e7a}
+.sh2 button{font:inherit;font-weight:800;border:0;border-radius:14px;min-height:48px;cursor:pointer}
+.sh2 button:focus-visible,.sh2 input:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.prow{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.prow .pick{flex:1;display:flex;align-items:center;gap:10px;background:#eef0fb;color:#1f2147;padding:0 12px;text-align:left}
+.prow .pick.cur{background:#1f2147;color:#fff}
+.prow .del{width:48px;background:#eef0fb;color:#b8362d}
+.add{display:flex;gap:8px;margin:12px 0}
+.add input{flex:1;font:inherit;font-size:17px;border:2px solid #c8cbe0;border-radius:14px;padding:0 12px;min-height:48px;min-width:0}
+.add button,.sh2 .main{background:var(--acc);color:#fff;box-shadow:0 3px 0 #b8362d;padding:0 16px}
+.sh2 .alt{width:100%;margin-top:10px;background:#eef0fb;color:#1f2147;box-shadow:0 3px 0 #c8cbe0}
+.scard{background:#eef0fb;border-radius:16px;padding:12px 14px;margin-bottom:10px}
+.scard .top{display:flex;align-items:center;gap:10px;font-weight:900;font-size:18px}
+.scard .top span:last-child{margin-left:auto;font-size:15px;color:#4a4e7a}
+.scard small{display:block;color:#4a4e7a;margin:4px 0 6px}
+.bar{display:grid;grid-template-columns:minmax(0,9em) 1fr auto;gap:8px;align-items:center;font-size:14px;margin:4px 0}
+.bar i{display:block;height:10px;border-radius:6px;background:var(--acc)}
+.bar b{font-variant-numeric:tabular-nums}
+.tabs{display:flex;gap:8px;margin-bottom:12px}.tabs button{flex:1;background:#eef0fb;color:#1f2147}.tabs button.cur{background:#1f2147;color:#fff}
 footer{max-width:900px;margin:22px auto 0;color:var(--soft);font-size:13px;text-align:center}
 </style></head><body>
 <header><img src="icons/icon-192.png" alt=""><h1>Spil</h1><span id="st">Henter…</span><button id="gear" aria-label="Indstillinger og deling"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></header>
@@ -50,6 +78,17 @@ footer{max-width:900px;margin:22px auto 0;color:var(--soft);font-size:13px;text-
 <h2>Opdatering</h2><p id="ver">Version …</p><button data-a="upd" class="wide">Søg efter opdatering</button>
 <button data-a="close" class="wide alt">Luk</button></div></div>
 <button id="up">Ny opdatering er klar – tryk for at åbne den</button>
+<div id="who"><button id="pbtn" aria-label="Vælg hvem der spiller"><span class="dot" id="pdot"></span><span id="pname">Hvem spiller?</span></button><button id="sbtn">📊 Statistik</button></div>
+<div id="psheet" class="sheet2" role="dialog" aria-label="Hvem spiller"><div class="sh2">
+<h2>Hvem spiller?</h2><p>Vælg dit navn, så tæller spillene for dig.</p>
+<div id="plist"></div>
+<form class="add" id="padd"><input id="pin" maxlength="20" placeholder="Nyt navn" autocomplete="off" enterkeyhint="done"><button>Tilføj</button></form>
+<button class="alt" data-close>Luk</button></div></div>
+<div id="ssheet" class="sheet2" role="dialog" aria-label="Statistik"><div class="sh2">
+<h2>Statistik</h2>
+<div class="tabs"><button data-t="p" class="cur">Spillere</button><button data-t="g">Spil</button></div>
+<div id="sbody"></div>
+<button class="alt" data-close>Luk</button></div></div>
 <main id="list"></main>
 <footer id="ft"></footer>
 <script>
@@ -74,8 +113,61 @@ $('sheet').onclick=async e=>{
   else if(k==='copy'){try{await navigator.clipboard.writeText(APP_URL);b.textContent='Kopieret ✓'}catch(x){const r=document.createRange();r.selectNodeContents($('url'));const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Markeret – kopiér'}setTimeout(()=>b.textContent='Kopiér link',2000)}
   else if(k==='upd'){b.textContent='Søger…';try{const reg=await navigator.serviceWorker.getRegistration();if(reg)await reg.update();setTimeout(()=>{b.textContent=reg&&(reg.installing||reg.waiting)?'Ny version hentes…':'Du har den nyeste';setTimeout(()=>b.textContent='Søg efter opdatering',2500)},1200)}catch(x){b.textContent=navigator.onLine?'Kunne ikke søge':'Du er offline';setTimeout(()=>b.textContent='Søg efter opdatering',2500)}}
 };
+
+const FARVER=['#ff5a4e','#2fa36b','#3b82f6','#a855f7','#f59e0b','#ec4899','#14b8a6','#8b5a2b'];
+const LS={get(k,d){try{const v=localStorage.getItem('spil.'+k);return v?JSON.parse(v):d}catch(x){return d}},set(k,v){try{localStorage.setItem('spil.'+k,JSON.stringify(v))}catch(x){}}};
+let spillere=LS.get('spillere',[]),aktiv=LS.get('aktiv',null),tael=LS.get('tael',{}),GAMES=[];
+const GAEST={id:'gaest',navn:'Gæst',farve:'#6b6f9e'};
+const cur=()=>spillere.find(p=>p.id===aktiv)||GAEST;
+const alle=()=>tael.gaest?[...spillere,GAEST]:spillere;
+const pnavn=id=>(id==='gaest'?GAEST:spillere.find(p=>p.id===id)||{navn:'Slettet',farve:'#999'});
+const dot=p=>`<span class="dot" style="background:${esc(p.farve)}">${esc((p.navn[0]||'?').toUpperCase())}</span>`;
+const gange=n=>n+(n===1?' gang':' gange');
+const sum=o=>Object.values(o||{}).reduce((a,g)=>a+g.n,0);
+function naar(t){if(!t)return'';const d=new Date(t),n=new Date(),dg=Math.round((new Date(n.getFullYear(),n.getMonth(),n.getDate())-new Date(d.getFullYear(),d.getMonth(),d.getDate()))/864e5);const kl=d.toLocaleTimeString('da-DK',{hour:'2-digit',minute:'2-digit'});return dg===0?'i dag kl. '+kl:dg===1?'i går kl. '+kl:d.toLocaleDateString('da-DK',{day:'numeric',month:'short'})}
+function visWho(){const p=cur();$('pdot').outerHTML=dot(p).replace('class="dot"','class="dot" id="pdot"');$('pname').textContent=aktiv&&p!==GAEST?p.navn+' spiller':'Hvem spiller?';tegnListe()}
+function tegnListe(){
+  const t=tael[cur().id]||{};
+  document.querySelectorAll('a.g').forEach(a=>{const g=a.dataset.id,n=t[g]?t[g].n:0;let c=a.querySelector('.cnt');if(!c){c=document.createElement('span');c.className='cnt';a.appendChild(c)}c.textContent=n?'Spillet '+n+'×':''});
+}
+function tegnSpillere(){
+  $('plist').innerHTML=spillere.map(p=>`<div class="prow"><button class="pick${p.id===aktiv?' cur':''}" data-p="${esc(p.id)}">${dot(p)}<span>${esc(p.navn)}</span><span style="margin-left:auto">${sum(tael[p.id])}×</span></button><button class="del" data-d="${esc(p.id)}" aria-label="Slet ${esc(p.navn)}">✕</button></div>`).join('')||'<p>Ingen spillere endnu – skriv et navn herunder.</p>';
+}
+let fane='p';
+function tegnStat(){
+  document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('cur',b.dataset.t===fane));
+  const gn=id=>(GAMES.find(g=>g.id===id)||{navn:id}).navn;
+  let h='';
+  if(fane==='p'){
+    const ps=alle().map(p=>({p,t:tael[p.id]||{}})).sort((a,b)=>sum(b.t)-sum(a.t));
+    h=ps.map(({p,t})=>{const gs=Object.entries(t).sort((a,b)=>b[1].n-a[1].n),max=gs.length?gs[0][1].n:1,sidst=Math.max(0,...gs.map(g=>g[1].sidst||0));
+      return `<div class="scard"><div class="top">${dot(p)}<span>${esc(p.navn)}</span><span>${gange(sum(t))}</span></div>${gs.length?`<small>${gs.length===1?'1 spil':gs.length+' forskellige spil'} · sidst ${esc(naar(sidst))}</small>`+gs.map(([g,v])=>`<div class="bar"><span>${esc(gn(g))}</span><i style="width:${Math.max(6,v.n/max*100)}%;background:${esc(p.farve)}"></i><b>${v.n}</b></div>`).join(''):'<small>Har ikke spillet endnu</small>'}</div>`}).join('');
+  }else{
+    const gs=GAMES.map(g=>{const ps=alle().map(p=>({p,v:(tael[p.id]||{})[g.id]})).filter(x=>x.v).sort((a,b)=>b.v.n-a.v.n);return{g,ps,n:ps.reduce((a,x)=>a+x.v.n,0)}}).filter(x=>x.n).sort((a,b)=>b.n-a.n);
+    h=gs.map(({g,ps,n})=>`<div class="scard"><div class="top"><span>${esc(g.navn)}</span><span>${gange(n)}</span></div>`+ps.map(({p,v})=>`<div class="bar"><span>${esc(p.navn)}</span><i style="width:${Math.max(6,v.n/ps[0].v.n*100)}%;background:${esc(p.farve)}"></i><b>${v.n}</b></div>`).join('')+'</div>').join('');
+  }
+  $('sbody').innerHTML=h||'<p>Ingen har spillet endnu. Vælg hvem der spiller, og start et spil.</p>';
+}
+document.querySelectorAll('.sheet2').forEach(sh=>sh.addEventListener('click',e=>{if(e.target===sh||e.target.closest('[data-close]'))sh.classList.remove('on')}));
+$('pbtn').onclick=()=>{tegnSpillere();$('psheet').classList.add('on')};
+$('sbtn').onclick=()=>{tegnStat();$('ssheet').classList.add('on')};
+document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(b){fane=b.dataset.t;tegnStat()}};
+$('plist').onclick=e=>{
+  const pk=e.target.closest('[data-p]'),dl=e.target.closest('[data-d]');
+  if(pk){aktiv=pk.dataset.p;LS.set('aktiv',aktiv);visWho();$('psheet').classList.remove('on')}
+  else if(dl){const p=spillere.find(x=>x.id===dl.dataset.d);if(p&&confirm('Slet '+p.navn+' og alle '+p.navn+'s tal?')){spillere=spillere.filter(x=>x!==p);delete tael[p.id];if(aktiv===p.id)aktiv=null;LS.set('spillere',spillere);LS.set('tael',tael);LS.set('aktiv',aktiv);tegnSpillere();visWho()}}
+};
+$('padd').onsubmit=e=>{e.preventDefault();const n=$('pin').value.trim();if(!n)return;
+  let p=spillere.find(x=>x.navn.toLowerCase()===n.toLowerCase());
+  if(!p){p={id:'p'+Date.now().toString(36),navn:n,farve:FARVER[spillere.length%FARVER.length]};spillere.push(p);LS.set('spillere',spillere)}
+  aktiv=p.id;LS.set('aktiv',aktiv);$('pin').value='';visWho();$('psheet').classList.remove('on')};
+$('list').addEventListener('click',e=>{const a=e.target.closest('a.g');if(!a)return;const id=cur().id,g=a.dataset.id;
+  tael[id]=tael[id]||{};const v=tael[id][g]||{n:0};v.n++;v.sidst=Date.now();tael[id][g]=v;LS.set('tael',tael)});
+visWho();
 fetch('games.json').then(r=>r.json()).then(gs=>{
-  $('list').innerHTML=gs.map(g=>`<a class="g" href="games/${esc(g.id)}/"><img src="games/${esc(g.id)}/icon.png" alt="" style="background:${esc(g.farve||'#444')}"><div><h2>${esc(g.navn)}</h2><p>${esc(g.tekst||'')}</p></div>${isNew(g.tilføjet)?'<span class="ny">NY</span>':''}</a>`).join('')+'<div class="tom">Flere spil på vej</div>';
+  GAMES=gs;
+  $('list').innerHTML=gs.map(g=>`<a class="g" data-id="${esc(g.id)}" href="games/${esc(g.id)}/"><img src="games/${esc(g.id)}/icon.png" alt="" style="background:${esc(g.farve||'#444')}"><div><h2>${esc(g.navn)}</h2><p>${esc(g.tekst||'')}</p></div>${isNew(g.tilføjet)?'<span class="ny">NY</span>':''}</a>`).join('')+'<div class="tom">Flere spil på vej</div>';
+  visWho();
 }).catch(()=>{$('list').innerHTML='<div class="tom">Spillene kunne ikke hentes. Åbn appen én gang med internet.</div>'});
 fetch('version.json',{cache:'no-store'}).then(r=>r.json()).then(v=>{$('ft').textContent='Version '+v.dato}).catch(()=>{});
 function status(){
