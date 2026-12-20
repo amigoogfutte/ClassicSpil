@@ -1,0 +1,13 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Spil",
+        "description": "Samler hvem der spiller i Spil-appen, og hvor mange gange – fra alle telefoner og tablets. Statistikken findes i sidemenuen under Spil."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Spil er allerede sat op."
+    }
+  }
+}

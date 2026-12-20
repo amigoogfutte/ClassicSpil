@@ -75,6 +75,8 @@ footer{max-width:900px;margin:22px auto 0;color:var(--soft);font-size:13px;text-
 <h2>Del Spil</h2><p>Send linket, så andre kan spille med. Det virker på iPhone og Android uden login.</p>
 <div id="url"></div>
 <div id="btns"><button data-a="share">Del…</button><a id="sms">SMS</a><a id="mail">E-mail</a><button data-a="copy">Kopiér link</button></div>
+<h2>Statistik</h2><p id="hst"></p>
+<form id="hform" style="display:flex;gap:8px;margin-bottom:16px"><input id="hkode" placeholder="Kode fra Home Assistant" autocomplete="off" style="flex:1;font:inherit;border:2px solid #c8cbe0;border-radius:14px;padding:0 12px;min-height:48px;min-width:0"><button style="padding:0 16px">Forbind</button></form>
 <h2>Opdatering</h2><p id="ver">Version …</p><button data-a="upd" class="wide">Søg efter opdatering</button>
 <button data-a="close" class="wide alt">Luk</button></div></div>
 <button id="up">Ny opdatering er klar – tryk for at åbne den</button>
@@ -100,17 +102,35 @@ function isNew(s){if(!s)return false;const [y,m,d]=s.split('-').map(Number);retu
 
 const APP_URL=(location.protocol==='https:'?location.origin+location.pathname.replace(/index\.html$/,''):'https://amigoogfutte.github.io/ClassicSpil/');
 const MSG='Prøv Spil – en samling spil til telefon og tablet, der også virker offline: ';
-$('url').textContent=APP_URL;
-$('sms').href='sms:?&body='+encodeURIComponent(MSG+APP_URL);
-$('mail').href='mailto:?subject='+encodeURIComponent('Prøv Spil-appen')+'&body='+encodeURIComponent(MSG+APP_URL+'\n\nÅbn linket og læg det på hjemmeskærmen, så virker det som en app.');
+// ---- forbindelse til Home Assistant (statistik fra alle telefoner) ----
+const LSr=(k,d)=>{try{const v=localStorage.getItem('spil.'+k);return v?JSON.parse(v):d}catch(x){return d}};
+const LSw=(k,v)=>{try{localStorage.setItem('spil.'+k,JSON.stringify(v))}catch(x){}};
+function laesKode(k){try{const j=JSON.parse(atob(String(k).trim().replace(/-/g,'+').replace(/_/g,'/')));if(/^https:\/\/[^\s\/]+/.test(j.u)&&/^[A-Za-z0-9_-]{16,64}$/.test(j.k))return{u:j.u.replace(/\/+$/,''),k:j.k}}catch(x){}return null}
+const kodeAf=h=>btoa(JSON.stringify({u:h.u,k:h.k})).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+let hjem=LSr('hjem',null);
+{const q=new URLSearchParams(location.search),k=q.get('hjem');if(k){const h=laesKode(k);if(h){hjem=h;LSw('hjem',h)}history.replaceState(null,'',location.pathname+location.hash)}}
+let enhed=LSr('enhed',null);if(!enhed){enhed='e'+Math.random().toString(36).slice(2,12)+Date.now().toString(36);LSw('enhed',enhed)}
+function delLink(){return APP_URL+(hjem?'?hjem='+kodeAf(hjem):'')}
+function visLink(){const L=delLink();$('url').textContent=L;
+$('sms').href='sms:?&body='+encodeURIComponent(MSG+L);
+$('mail').href='mailto:?subject='+encodeURIComponent('Prøv Spil-appen')+'&body='+encodeURIComponent(MSG+L+'\n\nÅbn linket og læg det på hjemmeskærmen, så virker det som en app.');
+$('hst').textContent=hjem?'✓ Forbundet – tallene fra denne telefon kan ses i Home Assistant.':'Ikke forbundet. Indsæt koden fra Spil i Home Assistant.';$('hst').style.color=hjem?'#1b7a46':'#4a4e7a'}
+let sendT=null;
+function send(straks){if(!hjem||!navigator.onLine)return;clearTimeout(sendT);const go=()=>{
+  const ua=navigator.userAgent,type=/iPad|Macintosh.*Mobile|Macintosh/.test(ua)&&navigator.maxTouchPoints>1?'iPad':/iPhone/.test(ua)?'iPhone':/Android/.test(ua)?(/Mobile/.test(ua)?'Android-telefon':'Android-tablet'):/Windows/.test(ua)?'PC':/Mac/.test(ua)?'Mac':'Enhed';
+  const body=JSON.stringify({enhed,type,spillere:LSr('spillere',[]),tael:LSr('tael',{}),spilnavne:Object.fromEntries((window.__GAMES||[]).map(g=>[g.id,g.navn]))});
+  try{fetch(hjem.u+'/api/spil/ind/'+hjem.k,{method:'POST',mode:'no-cors',keepalive:true,body}).catch(()=>{})}catch(x){}
+};if(straks)go();else sendT=setTimeout(go,1500)}
+addEventListener('online',()=>send());
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)send()});
 if(!navigator.share)document.querySelector('[data-a=share]').style.display='none';
 $('gear').onclick=()=>{$('sheet').classList.add('on');fetch('version.json',{cache:'no-store'}).then(r=>r.json()).then(v=>$('ver').textContent='Version '+v.dato).catch(()=>{$('ver').textContent=$('ft').textContent||'Version ukendt'})};
 $('sheet').onclick=async e=>{
   if(e.target.id==='sheet'){$('sheet').classList.remove('on');return}
   const a=e.target.closest('[data-a]');if(!a)return;const k=a.dataset.a,b=a;
   if(k==='close')$('sheet').classList.remove('on');
-  else if(k==='share'){try{await navigator.share({title:'Spil',text:MSG,url:APP_URL})}catch(x){}}
-  else if(k==='copy'){try{await navigator.clipboard.writeText(APP_URL);b.textContent='Kopieret ✓'}catch(x){const r=document.createRange();r.selectNodeContents($('url'));const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Markeret – kopiér'}setTimeout(()=>b.textContent='Kopiér link',2000)}
+  else if(k==='share'){try{await navigator.share({title:'Spil',text:MSG,url:delLink()})}catch(x){}}
+  else if(k==='copy'){try{await navigator.clipboard.writeText(delLink());b.textContent='Kopieret ✓'}catch(x){const r=document.createRange();r.selectNodeContents($('url'));const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Markeret – kopiér'}setTimeout(()=>b.textContent='Kopiér link',2000)}
   else if(k==='upd'){b.textContent='Søger…';try{const reg=await navigator.serviceWorker.getRegistration();if(reg)await reg.update();setTimeout(()=>{b.textContent=reg&&(reg.installing||reg.waiting)?'Ny version hentes…':'Du har den nyeste';setTimeout(()=>b.textContent='Søg efter opdatering',2500)},1200)}catch(x){b.textContent=navigator.onLine?'Kunne ikke søge':'Du er offline';setTimeout(()=>b.textContent='Søg efter opdatering',2500)}}
 };
 
@@ -155,17 +175,21 @@ document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('[data-t]')
 $('plist').onclick=e=>{
   const pk=e.target.closest('[data-p]'),dl=e.target.closest('[data-d]');
   if(pk){aktiv=pk.dataset.p;LS.set('aktiv',aktiv);visWho();$('psheet').classList.remove('on')}
-  else if(dl){const p=spillere.find(x=>x.id===dl.dataset.d);if(p&&confirm('Slet '+p.navn+' og alle '+p.navn+'s tal?')){spillere=spillere.filter(x=>x!==p);delete tael[p.id];if(aktiv===p.id)aktiv=null;LS.set('spillere',spillere);LS.set('tael',tael);LS.set('aktiv',aktiv);tegnSpillere();visWho()}}
+  else if(dl){const p=spillere.find(x=>x.id===dl.dataset.d);if(p&&confirm('Slet '+p.navn+' og alle '+p.navn+'s tal?')){spillere=spillere.filter(x=>x!==p);delete tael[p.id];if(aktiv===p.id)aktiv=null;LS.set('spillere',spillere);LS.set('tael',tael);LS.set('aktiv',aktiv);tegnSpillere();visWho();send()}}
 };
 $('padd').onsubmit=e=>{e.preventDefault();const n=$('pin').value.trim();if(!n)return;
   let p=spillere.find(x=>x.navn.toLowerCase()===n.toLowerCase());
   if(!p){p={id:'p'+Date.now().toString(36),navn:n,farve:FARVER[spillere.length%FARVER.length]};spillere.push(p);LS.set('spillere',spillere)}
-  aktiv=p.id;LS.set('aktiv',aktiv);$('pin').value='';visWho();$('psheet').classList.remove('on')};
+  aktiv=p.id;LS.set('aktiv',aktiv);$('pin').value='';visWho();send();$('psheet').classList.remove('on')};
 $('list').addEventListener('click',e=>{const a=e.target.closest('a.g');if(!a)return;const id=cur().id,g=a.dataset.id;
-  tael[id]=tael[id]||{};const v=tael[id][g]||{n:0};v.n++;v.sidst=Date.now();tael[id][g]=v;LS.set('tael',tael)});
+  tael[id]=tael[id]||{};const v=tael[id][g]||{n:0};v.n++;v.sidst=Date.now();tael[id][g]=v;LS.set('tael',tael);send(true)});
+$('hform').onsubmit=e=>{e.preventDefault();const v=$('hkode').value.trim();if(!v){hjem=null;try{localStorage.removeItem('spil.hjem')}catch(x){}visLink();return}
+  const h=laesKode(v);if(!h){$('hst').textContent='Koden passer ikke – kopiér den igen fra Spil i Home Assistant.';$('hst').style.color='#b8362d';return}
+  hjem=h;LSw('hjem',h);$('hkode').value='';visLink();send(true)};
+visLink();
 visWho();
 fetch('games.json').then(r=>r.json()).then(gs=>{
-  GAMES=gs;
+  GAMES=gs;window.__GAMES=gs;send();
   $('list').innerHTML=gs.map(g=>`<a class="g" data-id="${esc(g.id)}" href="games/${esc(g.id)}/"><img src="games/${esc(g.id)}/icon.png" alt="" style="background:${esc(g.farve||'#444')}"><div><h2>${esc(g.navn)}</h2><p>${esc(g.tekst||'')}</p></div>${isNew(g.tilføjet)?'<span class="ny">NY</span>':''}</a>`).join('')+'<div class="tom">Flere spil på vej</div>';
   visWho();
 }).catch(()=>{$('list').innerHTML='<div class="tom">Spillene kunne ikke hentes. Åbn appen én gang med internet.</div>'});
