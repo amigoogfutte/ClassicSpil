@@ -138,5 +138,12 @@
     "tekst": "Op til 4 spillere – mennesker eller computer. Slå en 6'er for at komme ud, og få alle brikker i mål.",
     "farve": "#2f6fe0",
     "tilføjet": "2026-12-19"
+  },
+  {
+    "id": "batteri",
+    "navn": "Batteribanden",
+    "tekst": "Kør om kap med små fjernstyrede biler gennem haven, køkkenet, værkstedet og børneværelset. Saml våben, tag hoppene, og vind mesterskabet.",
+    "farve": "#c9422e",
+    "tilføjet": "2026-12-21"
   }
 ]
