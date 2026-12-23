@@ -1,0 +1,18 @@
+Mahjong – billeder og lyd
+=========================
+billeder/: Fluent Emoji (3D), Copyright (c) Microsoft Corporation, MIT-licens. https://github.com/microsoft/fluentui-emoji
+skrift.woff2: Fredoka, SIL Open Font License 1.1.
+Baggrunde, brikker, is, kæder og nøgler er tegnet til spillet.
+
+lyd/ (klippet og tilpasset til spillet)
+  musik0-3, vundet, kort.wav (klik, laeg, nej, note): skrevet til spillet, indspillet med FluidR3 GM af Frank Wen m.fl. (MIT)
+  kort.wav (plop): pacomav, https://freesound.org/people/pacomav/sounds/273792/ (CC0)
+  kort.wav (kort), sus: SFX Kit af Wyzowl (CC0)
+  torden, regn: Mike Koenig (regn også Dawid Gan), soundbible.com, CC BY 3.0
+  kaede: dADDoiT, Mike Koenig og Marianne "Auria" Gagnon, CC BY 3.0
+  is: Daniel Simion og BlastwaveFx, CC BY-SA 3.0 – den bearbejdede is.mp3 deles under samme licens
+  plask: The Audio Monkey, https://theaudiomonkey.co.uk/, CC BY-SA 4.0 – den bearbejdede plask.mp3 deles under samme licens
+  fugle: James "swiftoid" Swift, https://freesound.org/people/swiftoid/sounds/182501/ (CC0)
+  vand: Adam Newns, https://freesound.org/people/Adam_N/sounds/166310/ (CC0)
+  brag: ZAQraven (CC0)
+Licenser: https://creativecommons.org/licenses/by/3.0/  https://creativecommons.org/licenses/by-sa/3.0/  https://creativecommons.org/licenses/by-sa/4.0/
