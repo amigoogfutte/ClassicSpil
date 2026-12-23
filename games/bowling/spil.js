@@ -160,14 +160,14 @@ function kamera(dt,hop){const[p,m,f]=kamMaal();if(!K.p||hop){K.p=v3().set(...p);
   const c=S.cam,ry=st.ryst||0;c.position.copy(K.p);if(ry>.0005){c.position.x+=(Math.random()-.5)*ry;c.position.y+=(Math.random()-.5)*ry;st.ryst*=Math.exp(-dt*9)}c.fov=K.fov;c.lookAt(K.m);c.updateProjectionMatrix()}
 
 /* ================= SPILLETS GANG ================= */
-function startSpil(){for(const p of st.spillere){p.r=[];p.x=.12;p.maal=-.02;p.skru=0;if(p.kugle==null)p.kugle=2;p.strk=0;p.n={x:0,s:0,rende:0}}st.nu=0;st.rude=0;verdenKlar();nyTur(true);K.p&&0}
+function startSpil(){for(const p of st.spillere){p.r=[];if(p.kugle==null)p.kugle=2;p.strk=0;p.n={x:0,s:0,rende:0}}st.nu=0;st.rude=0;verdenKlar();nyTur(true);K.p&&0}
 function verdenKlar(){W=nyVerden(st.hal,S.skade);W.stil(null,RNG(st.froe+Math.floor(Math.random()*1e6)),kegleUro[st.hal])}
-function nyTur(foerste){const p=cur();st.maske=Array(10).fill(true);st.kast=(p.r[st.rude]||[]).length;st.x=p.x;st.maal=p.maal;st.skru=p.skru;st.kugle=p.kugle;S.vaelgKugle(st.kugle);tilSigt();if(st.spillere.length>1||foerste)besked(p.navn,'Rude '+(st.rude+1),1.1,true)}
-function tilSigt(){Ly.fokus(1);st.fase='sigt';st.t=0;st.ind=0;st.vent=0;W.kugle.ude=true;hudTegn();ui();const p=cur();if(p.cpu)cpuPlan();sigtNyt()}
+function nyTur(foerste){const p=cur();st.maske=Array(10).fill(true);st.kast=(p.r[st.rude]||[]).length;st.kugle=p.kugle;S.vaelgKugle(st.kugle);tilSigt();if(st.spillere.length>1||foerste)besked(p.navn,'Rude '+(st.rude+1),1.1,true)}
+function tilSigt(){Ly.fokus(1);st.x=0;st.maal=0;st.skru=0;tr1=null;st.kraft=null;$('kraft').style.display='none';st.fase='sigt';st.t=0;st.ind=0;st.vent=0;W.kugle.ude=true;hudTegn();ui();const p=cur();if(p.cpu)cpuPlan();sigtNyt()}
 function kugleData(){const k=KUGLER[st.hal][st.kugle];return k}
 function kastParam(fart,ekstraVinkel,ekstraSkru){return{x:st.x,vinkel:clamp(st.maal+(ekstraVinkel||0),-.1,.1),fart,skru:clamp(-(st.skru+(ekstraSkru||0)),-1.15,1.15),m:kugleData().kg,z:.0}}
 let sigtVej=null;function sigtNyt(){const N=NIV[st.hal],k=kastParam(lerp(N.fart[0],N.fart[1],.55));sigtVej=F.vej(k,(x,z)=>N.my(z,x),null,-N.len);if(cur()&&cur().cpu)sigtVej=null}
-function kast(k){Ly.start();klarKast(W,k,Math.floor(Math.random()*1e6));st.fase='rul';st.t=0;st.evN=0;st.brag=null;st.bragV=0;Ly.fokus(.45);st.graf=[];st.grafT=0;st.slutT=0;st.foer=st.maske.slice();st.fart=k.fart;st.rendeSet=false;st.kv={x:k.x};st.trillet=false;const p=cur();if(!p.cpu){p.x=st.x;p.maal=st.maal;p.skru=st.skru;p.kugle=st.kugle;LS.set('laert',(LS.get('laert',0)||0)+1)}$('tip').style.display='none';hudTegn();ui();S.skyggeNu();try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}}
+function kast(k){Ly.start();klarKast(W,k,Math.floor(Math.random()*1e6));st.fase='rul';st.t=0;st.evN=0;st.brag=null;st.bragV=0;Ly.fokus(.45);st.graf=[];st.grafT=0;st.slutT=0;st.foer=st.maske.slice();st.fart=k.fart;st.rendeSet=false;st.kv={x:k.x};st.trillet=false;const p=cur();if(!p.cpu){p.kugle=st.kugle;LS.set('laert',(LS.get('laert',0)||0)+1)}$('tip').style.display='none';hudTegn();ui();S.skyggeNu();try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}}
 
 function kastSlut(){const staar=W.kegler.map((a,i)=>st.foer[i]&&W.staar(a)),foer=st.foer.filter(Boolean).length,igen=staar.filter(Boolean).length,ned=foer-igen,p=cur();
   const q=p.r[st.rude]=p.r[st.rude]||[];q.push(ned);st.nedSidst=ned;st.maske=staar;st.staar=staar;const ny=foer===10,rende=st.rendeSet&&ned===0;q.split=q.split||[];
