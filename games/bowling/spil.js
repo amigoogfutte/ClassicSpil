@@ -16,63 +16,70 @@ const FARVER=['#e0483c','#2fa36b','#3b82f6','#a855f7','#f59e0b','#ec4899'];
 const CPU=['Kegle-Karl','Strike-Signe','Rende-René','Spare-Sanne'];
 
 /* ================= LYD ================= */
+/* rigtige optagelser i mappen lyd/ – se lyd/KREDIT.txt */
 const Ly=(()=>{
-  let ac=null,ud,torso,amb,mus,rum,mKilde=null,raa={},B={},hal=0,wk=null,lydfra=LS.get('mute',false),mTil=LS.get('mus',true),aTil=LS.get('amb',true);const L={},MV=.075;
-  const SFX=[['klak',10],['tok',6],['bold',2],['drop',1],['pude',1],['kof',1],['rfald',1],['klonk',1],['klik',1],['rul',1],['rulslid',1],['rende',1]];
-  const job=[];for(const[n,k]of SFX)for(let v=0;v<k;v++)job.push([n,44100,v]);
-  job.push(['motor',22050,0],['jubel',22050,0],['jubel',22050,1],['aah',22050,0],['klap',22050,0],['ding',44100,0],['ding',44100,1],['ding',44100,2],['snak',22050,0],['nordlys',22050,0]);
-  const bestilt=new Set();
-  function modtag(d){raa[d.n+d.v]=d;if(ac)lav(d)}
-  function lav(d){const b=ac.createBuffer(d.ch.length,d.ch[0].length,d.sr);d.ch.forEach((c,i)=>b.copyToChannel(c,i));B[d.n+d.v]=b;delete raa[d.n+d.v];if(d.n==='musik'&&d.v===hal)musik();if(d.n==='rum'&&d.v===hal)rum.buffer=b;if(d.n==='snak')stemning();if(d.n==='nordlys')stemning()}
-  function bestil(j){j=j.filter(x=>!bestilt.has(x[0]+x[2]));if(!j.length)return;for(const x of j)bestilt.add(x[0]+x[2]);wk.postMessage(j)}
-  try{wk=new Worker('lyd.js');wk.onmessage=e=>modtag(e.data);bestil(job)}catch(e){}
+  let ac=null,ud,ror,amb,mus,rum,mKilde=null,hal=0,fokus=1,duk=1,lydfra=LS.get('mute',false),mTil=LS.get('mus',true),aTil=LS.get('amb',true);const B={},raa={},L={},hentet=new Set();let kort=null;
+  const MV=[.115,.125,.11,.11],AV=[.12,.09,.105,.1];
+  const hent=(n,f)=>{if(hentet.has(n))return;hentet.add(n);fetch('lyd/'+f).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>{raa[n]=b;if(ac)lav(n)}).catch(()=>{hentet.delete(n)})};
+  fetch('lyd/kort.json').then(r=>r.json()).then(k=>{kort=k;hent('slag','slag.wav');for(const n of['rul','snak','klap0','klap1','ding0','ding1','ding2'])hent(n,n+'.mp3');hent('musik'+hal,'musik'+hal+'.mp3')}).catch(()=>{});
+  function lav(n){const b=raa[n];if(!b)return;delete raa[n];
+    if(n==='slag'){const d=new DataView(b);let p=12;while(p<b.byteLength-8&&d.getUint32(p,false)!==0x64617461)p+=8+d.getUint32(p+4,true);const s=new Int16Array(b,p+8,Math.floor(Math.min(d.getUint32(p+4,true),b.byteLength-p-8)/2)),sr=44100;for(const k in kort){const q=kort[k];if(!Array.isArray(q))continue;const i=Math.round(q[0]*sr),m=Math.round(q[1]*sr),x=ac.createBuffer(1,m,sr),c=x.getChannelData(0);for(let j=0;j<m;j++)c[j]=s[i+j]/32768;B[k]=x}return}
+    const ok=x=>{B[n]=x;if(n==='snak')stemning();if(n==='musik'+hal)musik()};const pr=ac.decodeAudioData(b,ok,()=>{});if(pr&&pr.catch)pr.catch(()=>{})}
+  function rumklang(){const sr=ac.sampleRate,s=[1,1.15,1.25,1.05][hal],n=Math.round(sr*s),x=ac.createBuffer(2,n,sr),r=RNG(5+hal);for(let c=0;c<2;c++){const a=x.getChannelData(c);let l=0,h=0;for(let i=0;i<n;i++){const t=i/sr,k=.55*Math.exp(-t*3)+.08;l+=k*((r()*2-1)-l);h+=.02*(l-h);a[i]=(l-h)*Math.exp(-t*7.5/s)*Math.min(1,t/.02)*.5}for(let e=0;e<8;e++)a[Math.round(sr*(.009+e*.0091+r()*.006))]+=(r()<.5?-1:1)*.5*Math.exp(-e*.3)}rum.buffer=x}
   function start(){
     if(ac){if(ac.state!=='running')ac.resume().catch(()=>{});return}
     try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return}
-    ud=ac.createGain();ud.gain.value=lydfra?0:1;const k=ac.createDynamicsCompressor();k.threshold.value=-9;k.ratio.value=6;k.attack.value=.002;k.release.value=.16;k.knee.value=8;const g=ac.createGain();g.gain.value=1.25;ud.connect(g);g.connect(k);k.connect(ac.destination);
-    rum=ac.createConvolver();const rg=ac.createGain();rg.gain.value=1.5;rum.connect(rg);rg.connect(ud);
-    torso=ac.createGain();torso.connect(ud);L.send=ac.createGain();L.send.gain.value=.3;L.send.connect(rum);
-    amb=ac.createGain();amb.gain.value=aTil?1:0;amb.connect(ud);L.aSend=ac.createGain();L.aSend.gain.value=.75;amb.connect(L.aSend);L.aSend.connect(rum);
-    mus=ac.createGain();mus.gain.value=mTil?MV:0;const h=ac.createBiquadFilter();h.type='highpass';h.frequency.value=170;const l=ac.createBiquadFilter();l.type='lowpass';l.frequency.value=3600;L.mInd=h;h.connect(l);l.connect(mus);mus.connect(ud);const ms=ac.createGain();ms.gain.value=.9;mus.connect(ms);ms.connect(rum);
-    for(const k in raa)lav(raa[k]);const o=ac.createBufferSource();o.buffer=ac.createBuffer(1,1,22050);o.connect(ac.destination);o.start();ac.resume().catch(()=>{});saetHal(hal)}
-  function saetHal(i){hal=i;bestil([['rum',44100,i],['musik',22050,i]]);if(!ac)return;if(B['rum'+i])rum.buffer=B['rum'+i];musik();stemning()}
-  function musik(){if(mKilde){try{mKilde.stop()}catch(e){}mKilde=null}const b=B['musik'+hal];if(!b)return;mKilde=ac.createBufferSource();mKilde.buffer=b;mKilde.loop=true;mKilde.connect(L.mInd);mKilde.start()}
-  function stemning(){for(const k of['sn','nl'])if(L[k]){try{L[k].stop()}catch(e){}L[k]=null}
-    if(B.snak0){const s=L.sn=ac.createBufferSource();s.buffer=B.snak0;s.loop=true;s.playbackRate.value=hal===0?1.12:1;const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=2300;const g=ac.createGain();g.gain.value=[.2,.14,.17,.14][hal];s.connect(f);f.connect(g);g.connect(amb);s.start(0,Math.random()*9)}
-    if(hal===3&&B.nordlys0){const s=L.nl=ac.createBufferSource();s.buffer=B.nordlys0;s.loop=true;const g=ac.createGain();g.gain.value=.012;s.connect(g);g.connect(amb);s.start()}}
+    ud=ac.createGain();ud.gain.value=lydfra?0:1;const k=ac.createDynamicsCompressor();k.threshold.value=-7;k.ratio.value=8;k.attack.value=.003;k.release.value=.12;k.knee.value=6;ud.connect(k);k.connect(ac.destination);
+    rum=ac.createConvolver();rum.normalize=true;const rg=ac.createGain();rg.gain.value=.9;rum.connect(rg);rg.connect(ud);ror=ac.createGain();ror.connect(ud);L.send=ac.createGain();L.send.gain.value=.22;L.send.connect(rum);
+    amb=ac.createGain();amb.connect(ud);L.aSend=ac.createGain();L.aSend.gain.value=.3;amb.connect(L.aSend);L.aSend.connect(rum);
+    mus=ac.createGain();mus.gain.value=0;const h=ac.createBiquadFilter();h.type='highpass';h.frequency.value=110;const l=ac.createBiquadFilter();l.type='lowpass';l.frequency.value=6500;L.mInd=h;h.connect(l);l.connect(mus);mus.connect(ud);const ms=ac.createGain();ms.gain.value=.28;mus.connect(ms);ms.connect(rum);
+    const o=ac.createBufferSource();o.buffer=ac.createBuffer(1,1,22050);o.connect(ac.destination);o.start();ac.resume().catch(()=>{});for(const n in raa)lav(n);saetHal(hal);niveau(.3)}
+  function niveau(t){if(!ac)return;mus.gain.setTargetAtTime(mTil?MV[hal]*fokus*duk:0,ac.currentTime,t);amb.gain.setTargetAtTime(aTil?.35+.65*fokus:0,ac.currentTime,t)}
+  function saetHal(i){hal=i;if(kort)hent('musik'+i,'musik'+i+'.mp3');if(!ac)return;rumklang();musik();stemning();niveau(.3)}
+  const sloej=(s,n)=>{const k=kort&&kort[n];s.loop=true;if(k&&k.l){s.loopStart=k.p;s.loopEnd=k.p+k.l;return k.p}return 0};
+  function musik(){if(mKilde){try{mKilde.stop()}catch(e){}mKilde=null}const b=B['musik'+hal];if(!b)return;const s=mKilde=ac.createBufferSource();s.buffer=b;const o=sloej(s,'musik'+hal);s.connect(L.mInd);s.start(0,o)}
+  /* to kopier af den samme optagelse, forskudt i hver sin side, giver et bredt rum */
+  function stemning(){for(const s of L.sn||[])try{s.stop()}catch(e){}L.sn=[];if(!B.snak)return;for(const[i,r]of[[-.75,1],[.75,.955]]){const s=ac.createBufferSource();s.buffer=B.snak;const o=sloej(s,'snak');s.playbackRate.value=r*(hal===0?1.09:1);const g=ac.createGain();g.gain.value=AV[hal];let x=s;x.connect(g);x=g;if(ac.createStereoPanner){const p=ac.createStereoPanner();p.pan.value=i;x.connect(p);x=p}x.connect(amb);s.start(0,o+(i>0?4.6:0));L.sn.push(s)}}
   let stem=0;
-  /* n: lyd, v: styrke, r: fart, p: panorering, t: forsinkelse, o:{lp, bus, send} */
-  function spil(n,v,r,p,t,o){if(!ac||ac.state!=='running'||v<.004)return;const b=B[n];if(!b||stem>70)return;o=o||{};const s=ac.createBufferSource();s.buffer=b;s.playbackRate.value=r||1;let x=s;if(o.lp){const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=o.lp;x.connect(f);x=f}const g=ac.createGain();g.gain.value=v;x.connect(g);x=g;if(p&&ac.createStereoPanner){const q=ac.createStereoPanner();q.pan.value=clamp(p,-1,1);x.connect(q);x=q}
-    if(o.bus==='amb')x.connect(amb);else{x.connect(torso);const sg=ac.createGain();sg.gain.value=o.send==null?1:o.send;x.connect(sg);sg.connect(L.send)}stem++;s.onended=()=>{stem--};s.start(ac.currentTime+(t||0));return s}
-  /* løbende lyde, der følger kuglerne */
+  /* n: lyd, v: styrke, r: fart, p: panorering, t: forsinkelse, o:{lp,hp,bus,send} */
+  function spil(n,v,r,p,t,o){if(!ac||ac.state!=='running'||v<.004)return;const b=B[n];if(!b||stem>60)return;o=o||{};const s=ac.createBufferSource();s.buffer=b;s.playbackRate.value=r||1;let x=s;if(o.lp){const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=o.lp;f.Q.value=.5;x.connect(f);x=f}const g=ac.createGain();g.gain.value=v;x.connect(g);x=g;if(p&&ac.createStereoPanner){const q=ac.createStereoPanner();q.pan.value=clamp(p,-1,1);x.connect(q);x=q}
+    if(o.bus==='amb')x.connect(amb);else{x.connect(ror);const sg=ac.createGain();sg.gain.value=o.send==null?1:o.send;x.connect(sg);sg.connect(L.send)}stem++;s.onended=()=>{stem--};s.start(ac.currentTime+(t||0));
+    return{styrke(q,tid){g.gain.setTargetAtTime(q,ac.currentTime,tid||.03)}}}
   const lob={};
-  function loeb(id,n,v,r,p,lp,bus){if(!ac)return;let q=lob[id];if(!q){if(v<=0||!B[n])return;const s=ac.createBufferSource();s.buffer=B[n];s.loop=true;const f=ac.createBiquadFilter();f.type='lowpass';const g=ac.createGain();g.gain.value=0;const pa=ac.createStereoPanner?ac.createStereoPanner():null;s.connect(f);f.connect(g);if(pa){g.connect(pa)}const e=pa||g;if(bus==='amb')e.connect(amb);else{e.connect(torso);const sg=ac.createGain();sg.gain.value=.5;e.connect(sg);sg.connect(L.send)}s.start(0,Math.random()*2);q=lob[id]={s,f,g,pa}}
-    const t=ac.currentTime;q.g.gain.setTargetAtTime(Math.max(0,v),t,.03);if(v>0){q.s.playbackRate.setTargetAtTime(clamp(r||1,.2,2.5),t,.05);q.f.frequency.setTargetAtTime(clamp(lp||6000,120,16000),t,.05);if(q.pa)q.pa.pan.setTargetAtTime(clamp(p||0,-1,1),t,.05)}else{q.s.stop(t+.25);delete lob[id]}}
+  function loeb(id,n,v,r,p,lp,bus,top){if(!ac)return;let q=lob[id];if(!q){if(v<=0||!B[n])return;const s=ac.createBufferSource();s.buffer=B[n];const o=sloej(s,n);const f=ac.createBiquadFilter();f.type='lowpass';f.Q.value=.4;const e=ac.createBiquadFilter();e.type='peaking';e.frequency.value=top||400;e.Q.value=1.4;e.gain.value=top?11:0;const g=ac.createGain();g.gain.value=0;const pa=ac.createStereoPanner?ac.createStereoPanner():null;s.connect(f);f.connect(e);e.connect(g);if(pa)g.connect(pa);const u=pa||g;if(bus==='amb')u.connect(amb);else{u.connect(ror);const sg=ac.createGain();sg.gain.value=.4;u.connect(sg);sg.connect(L.send)}s.start(0,o+Math.random()*1.5);q=lob[id]={s,f,g,pa}}
+    const t=ac.currentTime;q.g.gain.setTargetAtTime(Math.max(0,v),t,.03);if(v>0){q.s.playbackRate.setTargetAtTime(clamp(r||1,.2,2.5),t,.05);q.f.frequency.setTargetAtTime(clamp(lp||9000,120,16000),t,.05);if(q.pa)q.pa.pan.setTargetAtTime(clamp(p||0,-1,1),t,.05)}else{q.s.stop(t+.25);delete lob[id]}}
   function stopLoeb(){for(const k in lob)loeb(k,'',0)}
   document.addEventListener('visibilitychange',()=>{if(!ac)return;if(document.hidden)ac.suspend().catch(()=>{});else ac.resume().catch(()=>{})});
+  let dT=null;
   return{start,saetHal,spil,loeb,stopLoeb,get B(){return B},get ac(){return ac},get fra(){return lydfra},get mTil(){return mTil},get aTil(){return aTil},
-    mute(v){lydfra=v;LS.set('mute',v);if(ac)ud.gain.setTargetAtTime(v?0:1,ac.currentTime,.02)},mSaet(v){mTil=v;LS.set('mus',v);if(ac)mus.gain.setTargetAtTime(v?MV:0,ac.currentTime,.1)},aSaet(v){aTil=v;LS.set('amb',v);if(ac)amb.gain.setTargetAtTime(v?1:0,ac.currentTime,.1)},
-    duk(v,s){if(ac&&mTil){mus.gain.setTargetAtTime(MV*v,ac.currentTime,.05);mus.gain.setTargetAtTime(MV,ac.currentTime+s,.4)}}}
+    mute(v){lydfra=v;LS.set('mute',v);if(ac)ud.gain.setTargetAtTime(v?0:1,ac.currentTime,.02)},mSaet(v){mTil=v;LS.set('mus',v);niveau(.1)},aSaet(v){aTil=v;LS.set('amb',v);niveau(.1)},
+    /* hallen dæmpes lidt, mens din egen kugle ruller, så dit kast står klart */
+    fokus(v){if(v===fokus)return;fokus=v;niveau(.35)},duk(v,s){duk=v;niveau(.06);clearTimeout(dT);dT=setTimeout(()=>{duk=1;niveau(.5)},s*1000)}}
 })();
 /* oversætter fysikkens stød til lyd. afs: afstand til lytteren */
+const lydTone=()=>[1.07,1,.97,.93][st.hal];
 function stoedLyd(e,t,afs,pan,nabo){
-  const H=st.hal,r0=[1.1,1,.97,.92][H],naer=1/(1+afs*.09),lp=nabo?clamp(5200-afs*230,650,5000):(afs>9?4200:0),o={lp,bus:nabo?'amb':null},k=(nabo?.46:1.35)*naer,n10=Math.floor(Math.random()*10),va=.94+Math.random()*.12,v=e.v;
+  if(nabo&&/^p|^b/.test(e.art))return;
+  const r0=lydTone(),naer=1/(1+afs*.06),lp=nabo?clamp(4200-afs*170,600,4000):(afs>9?7000:0),o={lp,bus:nabo?'amb':null},k=(nabo?.5:1)*naer,n10=Math.floor(Math.random()*10),va=.93+Math.random()*.14,v=e.v,d=nabo?0:(st.brag?1-.5*st.bragV:1);
   switch(e.art){
-    case'pp':Ly.spil('klak'+n10,k*clamp(Math.pow(v/4.2,1.15),.02,1)*.62,r0*va,pan+e.x*.4,t,o);break;
-    case'bp':if(v>1.2){Ly.spil('bold'+(n10&1),k*clamp(v/6,.1,1)*.95,r0*va*.98,pan+e.x*.3,t,o)}Ly.spil('klak'+n10,k*clamp(v/6,.05,1)*.75,r0*va*.95,pan+e.x*.4,t,o);break;
-    case'p0':Ly.spil('tok'+n10%6,k*clamp(v/3.2,.02,1)*.55,r0*va,pan+e.x*.4,t,o);if(v>1)Ly.spil('klak'+n10,k*clamp(v/5,.02,1)*.25,r0*va*.9,pan,t,o);break;
-    case'p2':Ly.spil('tok'+n10%6,k*clamp(v/3,.03,1)*.6,r0*va*1.18,pan+e.x*.5,t,o);Ly.spil('klak'+n10,k*clamp(v/5,.02,1)*.4,r0*va,pan+e.x*.5,t,o);break;
-    case'p1':case'p3':Ly.spil('tok'+n10%6,k*clamp(v/4,.02,1)*.38,r0*va*.8,pan+e.x*.4,t,Object.assign({},o,{lp:Math.min(lp||9e3,1500)}));break;
-    case'p6':Ly.spil('tok'+n10%6,k*clamp(v/3,.04,1)*.4,r0*va,pan,t,o);break;
-    case'k4':Ly.spil('pude0',k*clamp(v/5,.1,1)*1.1,va,pan,t,o);break;
-    case'k3':if(v>.5)Ly.spil('pude0',k*clamp(v/4,.05,1)*.7,va*1.3,pan,t,o);break;
-    case'k0':Ly.spil('drop0',k*clamp(v/.95,.05,1)*.95,va,pan,t,o);if(v>.5)Ly.spil('tok3',k*.25,.7,pan,t,o);break;
-    case'k1':Ly.spil('rfald0',k*clamp(v/1.1,.04,1)*.9,va,pan,t,o);break;
-    case'k2':Ly.spil('kof0',k*clamp(v/2,.03,1)*.5,1.3*va,pan,t,o);break;
-    case'k5':Ly.spil('kof0',k*clamp(v/.7,.12,1)*.85,va,pan,t,o);break;
-    case'bule':Ly.spil('drop0',k*e.j*.75,1.25*va,pan,t,o);Ly.spil('tok'+n10%6,k*e.j*.5,.8*va,pan,t,o);break;
-    case'hak':Ly.spil('tok'+n10%6,k*e.j*.55,1.35*va,pan,t,o);break}
+    case'pp':Ly.spil('klak'+n10,k*d*clamp(Math.pow(v/4.5,1.1),.02,1)*.7,r0*va,pan+e.x*.5,t,o);break;
+    case'bp':Ly.spil('klak'+n10%7,k*clamp(v/6,.08,1)*.85,r0*va*.97,pan+e.x*.5,t,o);if(v>1.2)Ly.spil('bank0',k*clamp(v/7,.1,1)*.6,.62*va,pan,t,o);break;
+    case'p0':Ly.spil('klak'+(7+n10%3),k*d*clamp(v/3.4,.02,1)*.42,r0*va*.86,pan+e.x*.5,t,Object.assign({},o,{lp:lp||5200}));if(v>.8)Ly.spil('bank'+(n10&1),k*d*clamp(v/5,.02,1)*.3,1.35*va,pan+e.x*.5,t,o);break;
+    case'p2':Ly.spil('klak'+n10,k*d*clamp(v/3.2,.03,1)*.5,r0*va*.92,pan+e.x*.6,t,o);if(v>.8)Ly.spil('bank'+(n10&1),k*d*clamp(v/4,.03,1)*.35,1.15*va,pan+e.x*.6,t,o);break;
+    case'p1':case'p3':Ly.spil('klak'+n10,k*d*clamp(v/4,.02,1)*.24,r0*va*.76,pan+e.x*.5,t,Object.assign({},o,{lp:2400}));break;
+    case'p6':Ly.spil('klak'+n10,k*clamp(v/3,.04,1)*.3,r0*va*.9,pan,t,o);break;
+    case'k4':Ly.spil('bank0',k*clamp(v/5,.1,1)*1.1,.42*va,pan,t,Object.assign({},o,{lp:nabo?500:1100}));break;
+    case'k3':if(v>.5)Ly.spil('bank1',k*clamp(v/4,.05,1)*.7,.5*va,pan,t,Object.assign({},o,{lp:900}));break;
+    case'k0':Ly.spil('bank0',k*clamp(v/.95,.05,1)*1.05,.56*va,pan,t,o);if(v>.4)Ly.spil('bank1',k*clamp(v/.95,.05,1)*.4,.85*va,pan,t,o);break;
+    case'k1':Ly.spil('bank1',k*clamp(v/1.1,.04,1)*.95,.66*va,pan,t,o);if(v>.5)Ly.spil('klonk0',k*clamp(v/1.4,.04,1)*.3,.9*va,pan,t,o);break;
+    case'k2':Ly.spil('bank1',k*clamp(v/2,.03,1)*.5,.8*va,pan,t,o);break;
+    case'k5':Ly.spil('bank0',k*clamp(v/.7,.15,1)*.8,.82*va,pan,t,Object.assign({},o,{lp:lp||1700}));break;
+    case'bule':Ly.spil('bank'+(n10&1),k*e.j*.85,.78*va,pan,t,o);break;
+    case'hak':Ly.spil('bank'+(n10&1),k*e.j*.5,1.3*va,pan,t,o);break}
 }
+/* den ægte strike-optagelse, skruet op efter hvor mange kegler der er på vej */
+function bragStart(b){const u=st.foer.map((v,i)=>v?i:-1).filter(i=>i>=0),fr=u.reduce((a,i)=>Math.max(a,PLADS[i][1]),-99),n=u.filter(i=>Math.abs(PLADS[i][0]-b.x)<.15+(fr-PLADS[i][1])*.62).length;st.bragV=clamp((n-1)/7,0,1);st.bragT=0;const g=1/(1+3.6*.06);st.brag=Ly.spil('strike'+(Math.random()<.6?0:1),Math.max(.05,Math.pow(st.bragV,.75))*1.15*g,lydTone()*(.96+Math.random()*.08),b.x*.25,.004)||null}
+function bragFoelg(dt){if(!st.brag)return;st.bragT+=dt;if(st.bragT<.16)return;const n=W.kegler.reduce((a,k,i)=>a+(st.foer[i]&&(k.ude||k.ny<.9||k.y<TP-.05)?1:0),0);st.bragV=clamp((n-1)/7,0,1);st.brag.styrke(Math.max(.02,Math.pow(st.bragV,.75))*.95,.07);if(st.bragT>1.9)st.brag=null}
 
 /* ================= POINT ================= */
 function beregn(r){ // r: liste af ruder -> [{t:[tegn],s:samlet}]
@@ -119,10 +126,10 @@ function naboer(dt,sk){if(!_p){_p=v3();_q=new T.Quaternion();_s=v3();_s.set(1,1,
   for(const n of nab){n.t+=dt;const rc=n.rec;if(!rc)continue;const L=rc.len,c=n.t-L;let y=0,fr=null,rv=1,skift=false;
     if(n.t<0){fr=rc.fr[0]}else if(n.t<L){const f=n.t*rc.hz,i=Math.min(rc.fr.length-1,Math.floor(f));fr=rc.fr[i];n.f2=rc.fr[Math.min(rc.fr.length-1,i+1)];n.fk=f-i}else fr=rc.fr[rc.fr.length-1];
     if(c>0){rv=c<.4?1-c/.4:c<3?0:c<3.4?(c-3)/.4:1;if(c>1.5){skift=true;y=c<3?.62*(1-glat(1.7,2.8,c)):0;fr=rc.fr[0]}}
-    if(c>4.2&&n.t>9.4){n.t=-2.2-Math.random()*7;n.rec=st.optag[Math.floor(Math.random()*st.optag.length)];n.ev=0;n.kl=0}
-    if(c>0&&!n.kl){n.kl=1;const d=Math.hypot(18+cz,n.x-cx);Ly.spil('klonk0',.12/(1+d*.05),.9+Math.random()*.2,n.x/7,0,{lp:900,bus:'amb'});if(rc.ned===10&&Math.random()<.55)Ly.spil('jubel'+(Math.random()<.5?0:1),.13,1,n.x/6,.3,{lp:2400,bus:'amb'});else if(rc.ned<4&&Math.random()<.4)Ly.spil('aah0',.12,1,n.x/6,.2,{lp:2200,bus:'amb'})}
+    if(c>4.2&&n.t>9.4){n.t=-2.2-Math.random()*7;n.rec=st.optag[Math.floor(Math.random()*st.optag.length)];n.ev=0;n.kl=0;n.brag=0}
+    if(c>0&&!n.kl){n.kl=1;const d=Math.hypot(18+cz,n.x-cx);Ly.spil('klonk0',.16/(1+d*.05),1+Math.random()*.2,n.x/7,0,{lp:1800,bus:'amb'});if(rc.ned===10&&Math.random()<.5)Ly.spil('klap1',.12,1,n.x/6,.3,{lp:4200,bus:'amb'})}
     // lyd
-    const pan=clamp((n.x-cx)/5,-.9,.9);while(n.ev<rc.ev.length&&rc.ev[n.ev].t<=n.t){const e=rc.ev[n.ev++];if(n.t-e.t<.2)stoedLyd(e,0,Math.hypot(e.z-cz,n.x-cx)*1.0+2,pan,true)}
+    const pan=clamp((n.x-cx)/5,-.9,.9);while(n.ev<rc.ev.length&&rc.ev[n.ev].t<=n.t){const e=rc.ev[n.ev++];if(n.t-e.t<.2){const a=Math.hypot(e.z-cz,n.x-cx)+2;if(e.art==='bp'&&!n.brag){n.brag=1;naboBrag(rc.ned,a,pan,0)}else stoedLyd(e,0,a,pan,true)}}
     // kegler
     const sl=n.t>=0&&n.t<L&&n.f2;for(let q=0;q<10;q++){const o=q*7,j=n.k*10+q;let px=fr[o],py=fr[o+1],pz=fr[o+2];_q.set(fr[o+3],fr[o+4],fr[o+5],fr[o+6]);if(sl){const g=n.f2,u=n.fk;px=lerp(px,g[o],u);py=lerp(py,g[o+1],u);pz=lerp(pz,g[o+2],u);_p.set(0,0,0);const q2=naboer.q2||(naboer.q2=new T.Quaternion());q2.set(g[o+3],g[o+4],g[o+5],g[o+6]);_q.slerp(q2,u)}
       if(c>.4&&!skift&&c<1.5){const z=lerp(-17.86,-19.8,glat(.5,1.25,c));if(pz>z-.05&&py>-.15){pz=z-.05;if(pz<DAEK){py-=(DAEK-pz)*1.2}}}
@@ -133,11 +140,12 @@ function naboer(dt,sk){if(!_p){_p=v3();_q=new T.Quaternion();_s=v3();_s.set(1,1,
     const kb=S.nabKug[n.k],hd=S.folkPose(n.k,n.x,n.t>-2.05?n.t:null,st.ur);let vis=true;
     if(n.t<0){if(hd)kb.position.copy(hd);else vis=false}else if(n.t<L){let bx=fr[70],by=fr[71],bz=fr[72];if(n.f2){bx=lerp(bx,n.f2[70],n.fk);by=lerp(by,n.f2[71],n.fk);bz=lerp(bz,n.f2[72],n.fk)}kb.position.set(bx+n.x,by,bz);kb.quaternion.set(fr[73],fr[74],fr[75],fr[76]);if(bz>DAEK)sk.push([bx+n.x,Math.max(0,by-R),bz,.3])}else vis=false;
     if(S.folk[n.k])S.folk[n.k].glad=rc.ned>=9;kb.visible=vis;
-    const rul=n.t>.05&&n.t<L&&kb.position.z>-19.6&&kb.position.y>0,d=Math.hypot(kb.position.z-cz,n.x-cx);if(Math.abs(n.i)<=2)Ly.loeb('n'+n.k,'rul0',rul?.2/(1+d*.12):0,rc.v/6.8,pan,clamp(1500-d*60,260,1500),'amb')}
+    const rul=n.t>.05&&n.t<L&&kb.position.z>-19.6&&kb.position.y>0,d=Math.hypot(kb.position.z-cz,n.x-cx);if(Math.abs(n.i)<=2)Ly.loeb('n'+n.k,'rul',rul?.24/(1+d*.12):0,.62+rc.v/6.8*.4,pan,clamp(3200-d*130,420,3200),'amb')}
   S.nabKeg.instanceMatrix.needsUpdate=true;S.nabRive.instanceMatrix.needsUpdate=true}
 /* baner længere væk, som man kun kan høre */
-let fjern=2;function fjerne(dt){fjern-=dt;if(fjern>0||!st.optag.length)return;fjern=2.5+Math.random()*6;const rc=st.optag[Math.floor(Math.random()*st.optag.length)],p=(Math.random()<.5?-1:1)*(.5+Math.random()*.5),t0=(rc.ev.find(e=>e.art==='bp')||{t:2}).t;for(const e of rc.ev)if(e.t>=t0-.01&&e.t<t0+1.6)stoedLyd({art:e.art,v:e.v*.8,j:e.j,x:0},e.t-t0+.05,21+Math.random()*3,p,true);
-  if(Math.random()<.16)Ly.spil('klap0',.09,1,p,1.6,{lp:2600,bus:'amb'});if(Math.random()<.3)Ly.spil('drop0',.16,.9,-p,1+Math.random()*2,{lp:700,bus:'amb'})}
+function naboBrag(ned,afs,pan,t){if(ned>0)Ly.spil('strike'+(Math.random()<.5?0:1),.36*Math.pow(ned/10,.8)/(1+afs*.055),lydTone()*(.92+Math.random()*.14),pan,t,{lp:clamp(6200-afs*200,1300,5600),bus:'amb'})}
+let fjern=2;function fjerne(dt){fjern-=dt;if(fjern>0||!st.optag.length)return;fjern=3+Math.random()*7;const p=(Math.random()<.5?-1:1)*(.5+Math.random()*.5);naboBrag(3+Math.floor(Math.random()*8),21+Math.random()*4,p,.05);
+  if(Math.random()<.14)Ly.spil('klap1',.1,1,p,1.5,{lp:3600,bus:'amb'});if(Math.random()<.4)Ly.spil('bank0',.2,.55,-p,1+Math.random()*2,{lp:1100,bus:'amb'})}
 
 /* ================= KAMERA ================= */
 const K={p:null,m:null,vp:null,vm:null,fov:38,vf:0};
@@ -155,19 +163,19 @@ function kamera(dt,hop){const[p,m,f]=kamMaal();if(!K.p||hop){K.p=v3().set(...p);
 function startSpil(){for(const p of st.spillere){p.r=[];p.x=.12;p.maal=-.02;p.skru=0;if(p.kugle==null)p.kugle=2;p.strk=0;p.n={x:0,s:0,rende:0}}st.nu=0;st.rude=0;verdenKlar();nyTur(true);K.p&&0}
 function verdenKlar(){W=nyVerden(st.hal,S.skade);W.stil(null,RNG(st.froe+Math.floor(Math.random()*1e6)),kegleUro[st.hal])}
 function nyTur(foerste){const p=cur();st.maske=Array(10).fill(true);st.kast=(p.r[st.rude]||[]).length;st.x=p.x;st.maal=p.maal;st.skru=p.skru;st.kugle=p.kugle;S.vaelgKugle(st.kugle);tilSigt();if(st.spillere.length>1||foerste)besked(p.navn,'Rude '+(st.rude+1),1.1,true)}
-function tilSigt(){st.fase='sigt';st.t=0;st.ind=0;st.vent=0;W.kugle.ude=true;hudTegn();ui();const p=cur();if(p.cpu)cpuPlan();sigtNyt()}
+function tilSigt(){Ly.fokus(1);st.fase='sigt';st.t=0;st.ind=0;st.vent=0;W.kugle.ude=true;hudTegn();ui();const p=cur();if(p.cpu)cpuPlan();sigtNyt()}
 function kugleData(){const k=KUGLER[st.hal][st.kugle];return k}
 function kastParam(fart,ekstraVinkel,ekstraSkru){return{x:st.x,vinkel:clamp(st.maal+(ekstraVinkel||0),-.1,.1),fart,skru:clamp(-(st.skru+(ekstraSkru||0)),-1.15,1.15),m:kugleData().kg,z:.0}}
 let sigtVej=null;function sigtNyt(){const N=NIV[st.hal],k=kastParam(lerp(N.fart[0],N.fart[1],.55));sigtVej=F.vej(k,(x,z)=>N.my(z,x),null,-N.len);if(cur()&&cur().cpu)sigtVej=null}
-function kast(k){Ly.start();klarKast(W,k,Math.floor(Math.random()*1e6));st.fase='rul';st.t=0;st.evN=0;st.graf=[];st.grafT=0;st.slutT=0;st.foer=st.maske.slice();st.fart=k.fart;st.rendeSet=false;st.kv={x:k.x};st.trillet=false;const p=cur();if(!p.cpu){p.x=st.x;p.maal=st.maal;p.skru=st.skru;p.kugle=st.kugle;LS.set('laert',(LS.get('laert',0)||0)+1)}$('tip').style.display='none';hudTegn();ui();S.skyggeNu();try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}}
+function kast(k){Ly.start();klarKast(W,k,Math.floor(Math.random()*1e6));st.fase='rul';st.t=0;st.evN=0;st.brag=null;st.bragV=0;Ly.fokus(.45);st.graf=[];st.grafT=0;st.slutT=0;st.foer=st.maske.slice();st.fart=k.fart;st.rendeSet=false;st.kv={x:k.x};st.trillet=false;const p=cur();if(!p.cpu){p.x=st.x;p.maal=st.maal;p.skru=st.skru;p.kugle=st.kugle;LS.set('laert',(LS.get('laert',0)||0)+1)}$('tip').style.display='none';hudTegn();ui();S.skyggeNu();try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}}
 
 function kastSlut(){const staar=W.kegler.map((a,i)=>st.foer[i]&&W.staar(a)),foer=st.foer.filter(Boolean).length,igen=staar.filter(Boolean).length,ned=foer-igen,p=cur();
   const q=p.r[st.rude]=p.r[st.rude]||[];q.push(ned);st.nedSidst=ned;st.maske=staar;st.staar=staar;const ny=foer===10,rende=st.rendeSet&&ned===0;q.split=q.split||[];
-  let t='',u='';if(ny&&ned===10){p.strk++;p.n.x++;t=p.strk===1?'Strike!':p.strk===2?'Dobbelt!':p.strk===3?'Kalkun!':p.strk+' på stribe!';if(p.strk===3)u='3 strikes i træk';if(total(p.r)===300){t='Perfekt!';u='300 point – alle 12 var strikes'}st.fest=1.9+Math.min(2,p.strk*.35);Ly.duk(.35,2.6);Ly.spil('ding'+Math.min(2,p.strk>1?2:1),.3,1,0,.15);Ly.spil('jubel'+(p.strk&1),.36,1,0,.25);if(p.strk>1)Ly.spil('klap0',.38,1,.2,.8);st.ryst=.012}
-  else{if(ny)p.strk=0;if(igen===0){t='Spare!';p.n.s++;p.strk=0;st.fest=1.1;Ly.spil('ding1',.24,1,0,.1);Ly.spil('klap0',.42,1,0,.25)}
-    else if(rende){t='I renden!';p.n.rende++;p.strk=0;Ly.spil('aah0',.34,1,0,.05)}
-    else if(ned===0){t='Forbi!';p.strk=0;Ly.spil('aah0',.3,1,0,.05)}
-    else{const sp=ny&&erSplit(staar);if(sp){q.split[q.length-1]=true;t='Split!';u=ned+(ned===1?' kegle':' kegler');Ly.spil('aah0',.22,1.06,0,.1)}else{t=String(ned);u=ned===1?'kegle':'kegler';if(ned===9)Ly.spil('klap0',.2,1,0,.2)}}}
+  let t='',u='';if(ny&&ned===10){p.strk++;p.n.x++;t=p.strk===1?'Strike!':p.strk===2?'Dobbelt!':p.strk===3?'Kalkun!':p.strk+' på stribe!';if(p.strk===3)u='3 strikes i træk';if(total(p.r)===300){t='Perfekt!';u='300 point – alle 12 var strikes'}st.fest=1.9+Math.min(2,p.strk*.35);Ly.duk(.4,2.6);Ly.spil('ding'+(p.strk>1?2:1),.3,1,0,.1,{send:.6});Ly.spil('klap0',.34+Math.min(.16,p.strk*.05),1,0,.2,{send:.4});st.ryst=.012}
+  else{if(ny)p.strk=0;if(igen===0){t='Spare!';p.n.s++;p.strk=0;st.fest=1.1;Ly.spil('ding0',.28,1,0,.08,{send:.6});Ly.spil('klap1',.34,1,0,.2,{send:.4})}
+    else if(rende){t='I renden!';p.n.rende++;p.strk=0}
+    else if(ned===0){t='Forbi!';p.strk=0}
+    else{const sp=ny&&erSplit(staar);if(sp){q.split[q.length-1]=true;t='Split!';u=ned+(ned===1?' kegle':' kegler')}else{t=String(ned);u=ned===1?'kegle':'kegler';if(ned===9)Ly.spil('klap1',.2,1,0,.15,{send:.4})}}}
   besked(t,u,1.5);st.fase='vis';st.t=0;const faerdig=rudeSlut(p.r,st.rude);
   // tiende rude: nye kegler efter strike eller spare
   st.efter=faerdig?'tur':igen===0?'fyld':'igen';hudTegn();ui()}
@@ -182,7 +190,8 @@ function maskine(){st.fase='maskine';st.t=0;const loeft=st.efter==='igen'&&st.ma
   W.rive=()=>{};ui()}
 const tr=(n)=>{const q=st.trin.find(q=>q[0]===n);return q?clamp((st.mt-q[1])/(q[2]-q[1]),0,1):(n==='bned'||n==='bop')?1:0};
 function maskinTrin(dt){const v=st.hast?2.6:1.12;dt*=v;const mt0=st.mt;st.mt+=dt;const lyd=(n,f)=>{const q=st.trin.find(q=>q[0]===n);if(q&&st.mt>=q[1]&&!st.mlyd[n]){st.mlyd[n]=1;f()}};const d=Math.hypot(18+S.cam.position.z,0),g=1/(1+d*.055);
-  lyd('ned',()=>Ly.spil('klonk0',.4*g,1.05));lyd('bned',()=>Ly.spil('klonk0',.22*g,1.35));lyd('bop',()=>{Ly.spil('tok1',.3*g,1);Ly.spil('tok3',.25*g,1.1,0,.03);Ly.spil('klonk0',.22*g,.9)});lyd('slip',()=>{for(let i=0;i<5;i++)Ly.spil('tok'+i,.3*g,.95+i*.04,(i-2)*.1,i*.012)});lyd('op',()=>Ly.spil('klonk0',.3*g,.85));lyd('hjem',()=>Ly.spil('klonk0',.18*g,1.2));
+  const lpm=Math.max(1600,6500-d*260),mo={lp:lpm};
+  lyd('ned',()=>{Ly.spil('klonk0',.42*g,1.12,0,0,mo);Ly.spil('bank1',.3*g,.9,0,.09,mo)});lyd('bned',()=>Ly.spil('klonk0',.2*g,1.5,0,.25,mo));lyd('bop',()=>{for(let i=0;i<4;i++)Ly.spil('klak'+(i*2+1),.16*g,.9+i*.03,(i-1.5)*.15,i*.021,mo);Ly.spil('klonk0',.2*g,1.3,0,.02,mo)});lyd('hjem',()=>Ly.spil('bank0',.22*g,.8,0,.3,mo));lyd('slip',()=>{for(let i=0;i<6;i++)Ly.spil('klak'+(3+i),.2*g,.84+Math.random()*.08,(i-2.5)*.12,i*.014+Math.random()*.008,mo);Ly.spil('bank1',.3*g,1.05,0,0,mo)});lyd('op',()=>Ly.spil('klonk0',.3*g,.98,0,.12,mo));
   // løft de stående
   if(st.loeft&&!st.sat&&tr('bned')>=1)for(let i=0;i<10;i++)if(st.gemt[i])W.kegler[i].ude=true;
   // fejning med rigtig fysik
@@ -191,7 +200,7 @@ function maskinTrin(dt){const v=st.hast?2.6:1.12;dt*=v;const mt0=st.mt;st.mt+=dt
   if(f>=1&&!st.ryddet){st.ryddet=true;for(const a of W.kegler)a.ude=true}
   if(tr('hjem')>=1&&!st.sat){st.sat=true;const ny=st.loeft?null:RNG(Math.floor(Math.random()*1e6));if(ny){W.stil(null,ny,kegleUro[st.hal])}else for(let i=0;i<10;i++){const a=W.kegler[i],q=st.gemt[i];if(q){a.ude=false;a.sov=true;a.x=q.x;a.z=q.z;a.y=TP;a.qx=a.qz=0;a.qy=Math.sin(q.qy);a.qw=Math.cos(q.qy);a.vx=a.vy=a.vz=a.wx=a.wy=a.wz=0;F.akse(a)}}}
   if(st.mt>=st.trinT){st.ryddet=false;st.hast=false;W.rive=null;W.rk.y0=9;W.rk.y1=9.3;videre()}}
-function slut(){st.fase='slut';st.t=0;Ly.stopLoeb();const ps=st.spillere,rk=LS.get('rek',{}),h=st.hal;let ny=null;for(const p of ps)if(!p.cpu){const s=total(p.r);if(!rk[h]||s>rk[h].s){rk[h]={s,n:p.navn};ny=p}}LS.set('rek',rk);Ly.spil('ding2',.35,1,0,.1);Ly.spil('jubel0',.45,1,0,.3);Ly.spil('klap0',.5,1,0,.6);slutKort(ny);hudTegn();ui()}
+function slut(){st.fase='slut';st.t=0;Ly.stopLoeb();const ps=st.spillere,rk=LS.get('rek',{}),h=st.hal;let ny=null;for(const p of ps)if(!p.cpu){const s=total(p.r);if(!rk[h]||s>rk[h].s){rk[h]={s,n:p.navn};ny=p}}LS.set('rek',rk);Ly.spil('ding2',.34,1,0,.1,{send:.6});Ly.spil('klap0',.5,1,0,.3,{send:.4});Ly.fokus(1);slutKort(ny);hudTegn();ui()}
 
 /* computerens kast */
 function cpuPlan(){const p=cur(),h=st.hal,N=NIV[h],sk=S.skade,r=Math.random,ny=st.maske.every(Boolean);let xm;const sp=ny?.35+r()*.3:.05+r()*.15,hoejre=p.haand||(p.haand=r()<.8?1:-1);
@@ -200,10 +209,11 @@ function cpuPlan(){const p=cur(),h=st.hal,N=NIV[h],sk=S.skade,r=Math.random,ny=s
 
 /* ================= LYD TIL SPILLET ================= */
 function lydHaendelser(){const ev=W.haendelser,c=S.cam.position;while(st.evN<ev.length){const e=ev[st.evN++];if(st.fase!=='rul'&&/^k/.test(e.art))continue;stoedLyd(e,Math.max(0,.012+(e.t-W.t)),Math.hypot(e.z-c.z,e.x-c.x),clamp((e.x-c.x)*.35,-.7,.7));
-    if(e.art==='bp'&&!st.ramt){st.ramt=true;st.ryst=.02;try{navigator.vibrate&&navigator.vibrate([18,30,40])}catch(x){}}if(e.art==='k1'&&!st.rendeSet&&e.z>-18.2){st.rendeSet=true}}}
+    if(e.art==='bp'&&!st.ramt){st.ramt=true;bragStart(W.kugle);st.ryst=.02;try{navigator.vibrate&&navigator.vibrate([18,30,40])}catch(x){}}if(e.art==='k1'&&!st.rendeSet&&e.z>-18.2){st.rendeSet=true}}}
 function rulleLyd(){const b=W.kugle,c=S.cam.position,til=st.fase==='rul'&&!b.ude&&!b.iGrav&&!st.pause,v=Math.hypot(b.vx,b.vz),d=Math.abs(b.z-c.z),na=1/(1+d*.07),i=st.rendeSet,luft=b.y>R+.02;const sl=[0,0,.22,.5][st.hal],r0=v/6.8*[1.12,1,.98,.93][st.hal];
-  const s=til&&!i&&!luft?Math.min(1.15,v/6.5):0,p=(b.x-c.x)*.3;Ly.loeb('rul','rul0',til?Math.max(.0001,s*.36*na):0,r0,p,2600-d*90);Ly.loeb('sl','rulslid0',til&&sl?Math.max(.0001,s*sl*.7*na):0,r0,p,2600);Ly.loeb('rende','rende0',til&&i?.5*na*Math.min(1,v/5):0,r0,p,2300)}
-function returLyd(dt){if(st.retur==null)return;st.retur+=dt;const t=st.retur;const v=t<2.6?.1*Math.sin(Math.min(1,t/2.6)*Math.PI):0;Ly.loeb('ret','rul0',v,.55,.45,360);if(t>2.6){Ly.spil('klonk0',.13,1.5,.4);Ly.spil('drop0',.2,1.3,.4,.08);st.retur=null}}
+  const s=til&&!i&&!luft?Math.min(1.15,v/6.5):0,p=(b.x-c.x)*.3,om=(st.ur*v/R/6.283)%1,ry=sl?1-sl*.45*(.5+.5*Math.sin(om*6.283)):1;
+  Ly.loeb('rul','rul',til?Math.max(.0001,s*.62*na*ry):0,.62+r0*.42,p,8200-d*260);Ly.loeb('rende','rul',til&&i?Math.max(.0001,.42*na*Math.min(1,v/5)):0,.8+r0*.35,p,3600,null,430)}
+function returLyd(dt){if(st.retur==null)return;st.retur+=dt;const t=st.retur;const v=t<2.6?.1*Math.sin(Math.min(1,t/2.6)*Math.PI):0;Ly.loeb('ret','rul',v*1.3,.62,.45,520);if(t>2.6){Ly.spil('bank0',.3,.74,.4,0,{lp:2600});Ly.spil('klak4',.14,.55,.4,.01,{lp:2200});st.retur=null}}
 
 /* ================= HUD ================= */
 let msgT=0;function besked(t,u,tid,stille){const m=$('msg');m.innerHTML=esc(t)+(u?'<small>'+esc(u)+'</small>':'');m.classList.add('on');msgT=tid;m.style.fontSize=t.length>9?'clamp(46px,13vw,100px)':''}
@@ -224,31 +234,32 @@ const pn=$('pn');const kort=(h,midt)=>{$('ui').classList.toggle('kort',!!midt);$
 function spilNavne(){try{return JSON.parse(localStorage.getItem('spil.spillere')||'[]').map(p=>p.navn)}catch(e){return[]}}
 if(!st.spillere.length){const g=LS.get('hold',null);if(g&&g.length)st.spillere=g.map(p=>({navn:p.n,cpu:p.c}));else{let n='Spiller 1';try{const a=JSON.parse(localStorage.getItem('spil.aktiv')||'null'),p=JSON.parse(localStorage.getItem('spil.spillere')||'[]').find(q=>q.id===a);if(p)n=p.navn}catch(e){}st.spillere=[{navn:n,cpu:false}]}}
 const holdGem=()=>{st.spillere.forEach((p,i)=>p.farve=FARVER[i%6]);LS.set('hold',st.spillere.map(p=>({n:p.navn,c:!!p.cpu})))};holdGem();
-function menu(){st.fase='menu';st.pause=false;st.gen=null;const rk=LS.get('rek',{});document.body.dataset.h=st.hal;
+function menu(){Ly.fokus(1);st.fase='menu';st.pause=false;st.gen=null;const rk=LS.get('rek',{});document.body.dataset.h=st.hal;
   kort(`<div class="ov">Vælg bane</div><div class="hal">${HAL.map((h,i)=>`<button data-h="${i}" class="${i===st.hal?'on':''}"><i style="background:${NIV[i].bg}"></i><div><b>${h.navn}</b><span>${NIV[i].d}</span></div><u>${NIV[i].svaer}${rk[i]?`<em>${rk[i].s}</em>`:''}</u></button>`).join('')}</div>
   <div class="ov">Hvem spiller?</div><div class="spi">${st.spillere.map((p,i)=>`<button data-s="${i}" aria-label="${esc(p.navn)} – ret eller fjern"><span class="pr" style="background:${p.farve}"></span>${esc(p.navn)}${p.cpu?' (computer)':''}</button>`).join('')}${st.spillere.length<6?'<button class="ny" data-a="ny">+ Spiller</button>':''}</div>
   <button class="stor" data-a="start">Start spillet</button><button class="lil" data-a="inds">Indstillinger</button>`);ui()}
 function nyKort(){const har=new Set(st.spillere.map(p=>p.navn)),nv=spilNavne().filter(n=>!har.has(n)),c=CPU.find(n=>!har.has(n));kort(`<h2>Ny spiller</h2>${nv.length?`<div class="spi" style="margin-bottom:10px">${nv.map(n=>`<button data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>`:''}<form id="nf"><input id="ni" maxlength="16" placeholder="Skriv et navn" autocomplete="off" enterkeyhint="done"><button class="stor">Tilføj</button></form>${c?`<button class="lil" data-c="${esc(c)}">Spil mod computeren</button>`:''}<button class="lil" data-a="menu">Tilbage</button>`,1)}
 function retKort(i){const p=st.spillere[i];kort(`<h2>${esc(p.navn)}</h2><form id="rf" data-i="${i}"><input id="ni" maxlength="16" value="${esc(p.navn)}" autocomplete="off" enterkeyhint="done"><button class="stor">Gem navnet</button></form>${st.spillere.length>1?`<button class="lil" data-fj="${i}">Fjern ${esc(p.navn)}</button>`:''}<button class="lil" data-a="menu">Tilbage</button>`,1)}
 const til=(k,n,v)=>`<button class="til${v?' on':''}" data-t="${k}" role="switch" aria-checked="${!!v}">${n}<i></i></button>`;
-function indsKort(ps){kort(`<h2>${ps?'Pause':'Indstillinger'}</h2>${til('lyd','Lyd',!Ly.fra)}${til('amb','Stemning fra de andre baner',Ly.aTil)}${til('mus','Musik i hallen',Ly.mTil)}${til('hur','Hurtig grafik (til ældre tablets)',LS.get('hurtig',false))}<p id="hnt" style="font-size:16px;margin:4px 4px 8px;color:#b7c2d8"></p>${ps?'<button class="stor" data-a="fort">Fortsæt</button><button class="lil" data-a="stop">Stop spillet</button>':'<button class="stor" data-a="menu">Færdig</button>'}`,1)}
+function indsKort(ps){kort(`<h2>${ps?'Pause':'Indstillinger'}</h2>${til('lyd','Lyd',!Ly.fra)}${til('amb','Stemning fra de andre baner',Ly.aTil)}${til('mus','Musik i hallen',Ly.mTil)}${til('hur','Hurtig grafik (til ældre tablets)',LS.get('hurtig',false))}<p id="hnt" style="font-size:16px;margin:4px 4px 8px;color:#b7c2d8"></p>${ps?'<button class="stor" data-a="fort">Fortsæt</button><button class="lil" data-a="stop">Stop spillet</button>':'<button class="stor" data-a="menu">Færdig</button><button class="lil" data-a="kredit">Hvem har optaget lydene?</button>'}`,1)}
+function kreditKort(){kort(`<h2>Lydene</h2><p>Rigtige optagelser, klippet til spillet:</p><p><b>Strike og kegler:</b> juskiddink og Iwan Gabovitch (CC BY-SA 3.0)<br><b>Rullende kugle:</b> daveincamas og Marianne Gagnon (CC BY-SA 3.0)<br><b>Klapsalver:</b> Mike Koenig (CC BY 3.0)<br><b>Snak i hallen:</b> Alcappuccino (CC0)<br><b>Bank i træ:</b> Stephan (fri)<br><b>Maskinen:</b> hullum (CC0)<br><b>Instrumenter:</b> FluidR3 af Frank Wen (MIT)</p><button class="stor" data-a="inds">Tilbage</button>`,1)}
 function kugleKort(){st.pause=true;kort(`<h2>Vælg kugle</h2><p>En tung kugle vælter mere. En let kugle bliver nemmere slået ud af kurs.</p><div class="kug">${KUGLER[st.hal].map((k,i)=>`<button data-k="${i}" class="${i===st.kugle?'on':''}"><i style="background-image:url(${kugleIkon(st.hal,i)})"></i><b>${k.n}</b><u>${kg(k.kg)}</u></button>`).join('')}</div><button class="lil" data-a="fort">Tilbage</button>`,1);ui()}
 const arkHtml=()=>`<div class="rul">${st.spillere.map(p=>`<div class="nv" style="color:${p.farve}">${esc(p.navn)}</div><div class="ark">${rudeHtml(p.r)}</div>`).join('')}</div>`;
 function tavleKort(){st.pause=true;kort(`<h2>Scoretavle</h2>${arkHtml()}<button class="stor" data-a="fort">Tilbage til spillet</button>`,1);ui()}
 function slutKort(ny){const o=st.spillere.map(p=>({p,s:total(p.r)})).sort((a,b)=>b.s-a.s),en=o.length===1;const rk=LS.get('rek',{})[st.hal];
   kort(`<h2>${en?o[0].s+' point':o[0].s===o[1].s?'Uafgjort!':esc(o[0].p.navn)+' vinder!'}</h2>${ny?`<p style="color:var(--lys)">Ny rekord på ${esc(HAL[st.hal].navn.toLowerCase())}!</p>`:rk?`<p>Rekorden er ${rk.s}, sat af ${esc(rk.n)}.</p>`:''}<table class="tb2">${o.map(({p,s})=>`<tr><td><span class="pr" style="background:${p.farve};display:inline-block;margin-right:8px"></span>${esc(p.navn)}<small>${p.n.x} strike${p.n.x===1?'':'s'} · ${p.n.s} spare${p.n.s===1?'':'s'}</small></td><td>${s}</td></tr>`).join('')}</table>${arkHtml()}<button class="stor" data-a="start">Spil igen</button><button class="lil" data-a="menu">Vælg bane og spillere</button>`,1)}
 function tilHal(i,efter){st.hal=i;LS.set('hal',i);document.body.dataset.h=i;setTimeout(()=>{bygHal();if(efter)efter()},30)}
-pn.addEventListener('click',e=>{Ly.start();const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(!b.closest('form'))Ly.spil('klik0',.25,1);
+pn.addEventListener('click',e=>{Ly.start();const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(!b.closest('form'))Ly.spil('klak3',.12,1.5,0,0,{lp:3500,send:.2});
   if(d.h!=null){if(+d.h!==st.hal){tilHal(+d.h);menu()}}
   else if(d.s!=null)retKort(+d.s);
   else if(d.n){st.spillere.push({navn:d.n});holdGem();menu()}else if(d.c){st.spillere.push({navn:d.c,cpu:true});holdGem();menu()}
   else if(d.fj!=null){st.spillere.splice(+d.fj,1);holdGem();menu()}
-  else if(d.k!=null){st.kugle=+d.k;const p=cur();p.kugle=st.kugle;S.vaelgKugle(st.kugle);S.skyggeNu();fortsaet();hudTegn();Ly.spil('drop0',.4,1.2);st.ind=0}
+  else if(d.k!=null){st.kugle=+d.k;const p=cur();p.kugle=st.kugle;S.vaelgKugle(st.kugle);S.skyggeNu();fortsaet();hudTegn();Ly.spil('bank0',.5,.7);st.ind=0}
   else if(d.t){const k=d.t;if(k==='lyd')Ly.mute(!Ly.fra);if(k==='amb')Ly.aSaet(!Ly.aTil);if(k==='mus')Ly.mSaet(!Ly.mTil);if(k==='hur'){LS.set('hurtig',!LS.get('hurtig',false));$('hnt').textContent='Grafikken skifter, næste gang du åbner Bowling.'}const v={lyd:!Ly.fra,amb:Ly.aTil,mus:Ly.mTil,hur:LS.get('hurtig',false)}[k];b.classList.toggle('on',v);b.setAttribute('aria-checked',v);muteVis()}
-  else switch(d.a){case'ny':nyKort();break;case'menu':if(st.fase!=='menu')K.vm&&0;menu();break;case'inds':indsKort();break;case'fort':fortsaet();break;case'stop':Ly.stopLoeb();menu();break;case'start':lukKort();startSpil();break}});
+  else switch(d.a){case'ny':nyKort();break;case'menu':if(st.fase!=='menu')K.vm&&0;menu();break;case'inds':indsKort();break;case'kredit':kreditKort();break;case'fort':fortsaet();break;case'stop':Ly.stopLoeb();menu();break;case'start':lukKort();startSpil();break}});
 pn.addEventListener('submit',e=>{e.preventDefault();const n=$('ni').value.trim();if(!n)return;if(e.target.id==='nf')st.spillere.push({navn:n});else st.spillere[+e.target.dataset.i].navn=n;holdGem();menu()});
 function fortsaet(){lukKort();st.pause=false;ui()}
-function pauseNu(){if(st.fase==='menu'||st.fase==='slut'||st.pause)return;st.pause=true;Ly.loeb('rul','',0);Ly.loeb('sl','',0);Ly.loeb('rende','',0);indsKort(1);ui()}
+function pauseNu(){if(st.fase==='menu'||st.fase==='slut'||st.pause)return;st.pause=true;Ly.loeb('rul','',0);Ly.loeb('rende','',0);indsKort(1);ui()}
 $('pause').onclick=pauseNu;$('bv').onclick=()=>{Ly.start();kugleKort()};$('tavle').onclick=()=>{if(st.fase==='sigt'&&!st.pause)tavleKort()};
 const muteVis=()=>{$('mute').textContent=Ly.fra?'🔇':'🔊'};$('mute').onclick=()=>{Ly.start();Ly.mute(!Ly.fra);muteVis()};muteVis();
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&(st.fase==='rul'))pauseNu()});
@@ -282,9 +293,9 @@ function taster(dt){if(st.fase!=='sigt'||st.pause||cur().cpu)return;let n=0;cons
   if(st.kraft!=null){st.kraft=(st.kraft+dt*.85)%2;$('kraft').style.display='block';$('kraft').firstElementChild.style.height=(st.kraft<=1?st.kraft:2-st.kraft)*100+'%'}}
 
 /* ================= GENSYN ================= */
-function genStart(){const g=st.graf;if(!g||g.length<30)return;let i=g.findIndex(f=>f[72]<-16.9);if(i<0)i=Math.max(0,g.length-150);st.gen={i0:i,t:0,u:0,ev:0,t0:i/60};const ev=W.genEv||[];while(st.gen.ev<ev.length&&ev[st.gen.ev].t<st.gen.t0)st.gen.ev++;kamera(0,true);besked('','↺ Gensyn i slow',1.4);ui()}
+function genStart(){const g=st.graf;if(!g||g.length<30)return;let i=g.findIndex(f=>f[72]<-16.9);if(i<0)i=Math.max(0,g.length-150);st.gen={i0:i,t:0,u:0,ev:0,t0:i/60};st.brag=null;const ev=W.genEv||[];while(st.gen.ev<ev.length&&ev[st.gen.ev].t<st.gen.t0)st.gen.ev++;kamera(0,true);besked('','↺ Gensyn i slow',1.4);ui()}
 function genSlut(){st.gen=null;msgT=0;$('msg').classList.remove('on');ui()}
-function genTrin(dt){const g=st.gen,s=.34;g.t+=dt*s;const n=st.graf.length-1,f=g.i0+g.t*60;g.u=clamp(g.t/1.6,0,1);const ev=st.genEv||[];while(g.ev<ev.length&&ev[g.ev].t<=g.t0+g.t){const e=ev[g.ev++];if(e.t<g.t0)continue;stoedLyd({art:e.art,v:e.v*.7,j:e.j,x:e.x,z:e.z},0,2.5,0)}if(f>=n||g.t>2.1){genSlut();return null}return[st.graf[Math.floor(f)],st.graf[Math.min(n,Math.floor(f)+1)],f%1]}
+function genTrin(dt){const g=st.gen,s=.34;g.t+=dt*s;const n=st.graf.length-1,f=g.i0+g.t*60;g.u=clamp(g.t/1.6,0,1);const ev=st.genEv||[];while(g.ev<ev.length&&ev[g.ev].t<=g.t0+g.t){const e=ev[g.ev++];if(e.t<g.t0)continue;stoedLyd({art:e.art,v:e.v*.75,j:e.j,x:e.x,z:e.z},0,2.5,0)}if(f>=n||g.t>2.1){genSlut();return null}return[st.graf[Math.floor(f)],st.graf[Math.min(n,Math.floor(f)+1)],f%1]}
 
 /* ================= HOVEDSLØJFE ================= */
 function bygHal(){S.byg(st.hal,st.froe);S.vaelgKugle(st.kugle);st.optag=[];for(let i=0;i<4;i++)st.optag.push(optagKast(st.hal,S.skade,i));naboStart();Ly.saetHal(st.hal);verdenKlar();verdenHal=st.hal}
@@ -297,10 +308,10 @@ function trin(dt){
   if(koer){st.t+=dt;taster(dt);
     if(st.fase==='rul'){const n=Math.min(40,Math.round(dt*F.HZ+(st.rest||0)));st.rest=dt*F.HZ+(st.rest||0)-n;if(Math.abs(st.rest)>40)st.rest=0;
       for(let i=0;i<n;i++){W.trin();if((st.grafT++)%8===0&&st.graf.length<900){const a=new Float32Array(77);for(let q=0;q<11;q++){const b=q<10?W.kegler[q]:W.kugle,o=q*7;a[o]=b.x;a[o+1]=b.ude?-5:b.y;a[o+2]=b.z;a[o+3]=b.qx;a[o+4]=b.qy;a[o+5]=b.qz;a[o+6]=b.qw}st.graf.push(a)}}
-      lydHaendelser();const b=W.kugle;
+      lydHaendelser();bragFoelg(dt);const b=W.kugle;
       if(b.iGrav&&!st.slutT)st.slutT=W.t;const v=Math.hypot(b.vx,b.vz);if(!b.iGrav&&b.z>DAEK&&v<1.2&&W.t>1){b.vz-=dt*3}
       if(b.iGrav&&W.t-b.iGrav>.7&&!b.ude){b.ude=true;st.retur=0}
-      const s=st.slutT?W.t-st.slutT:0,rolig=W.ro();if((s>.75&&rolig)||s>3.1||W.t>16){st.genEv=W.haendelser.slice();st.ramt=false;kastSlut()}}
+      const s=st.slutT?W.t-st.slutT:0,rolig=W.ro();const alt=st.slutT&&W.kegler.every((k,i)=>!st.foer[i]||k.ude||k.ny<.5||k.y<TP-.09);if((s>.75&&rolig)||(s>.55&&alt)||s>3.1||W.t>16){st.genEv=W.haendelser.slice();st.ramt=false;kastSlut()}}
     else if(st.fase==='vis'){if(W.kegler.some(a=>!a.ude&&!a.sov)){const n=Math.min(30,Math.round(dt*F.HZ));for(let i=0;i<n;i++)W.trin()}if(st.t>1.35)maskine()}
     else if(st.fase==='maskine')maskinTrin(dt);
     else if(st.fase==='sigt'){st.ind=Math.min(1,(st.ind||0)+dt*1.9);const p=cur();if(p.cpu&&p.plan){const k=p.plan,u=glat(.2,p.planT,st.t);st.x=lerp(st.x,k.x,u);if(st.t>p.planT+.25)kast(Object.assign({},k))}}}

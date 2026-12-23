@@ -1,0 +1,32 @@
+Lydene i Bowling
+================
+Optagelserne er klippet, filtreret og sat sammen til spillet.
+
+strike (slag.wav: strike0, strike1, klak0-klak9)
+  "Bowling Strike Hit" af juskiddink og Iwan "qubodup" Gabovitch
+  https://opengameart.org/content/bowling-strike-hit
+  Licens: CC BY-SA 3.0, https://creativecommons.org/licenses/by-sa/3.0/
+  De bearbejdede udgaver i slag.wav deles under samme licens.
+
+rul.mp3
+  "bowling_roll" af daveincamas og Marianne "Auria" Gagnon (SuperTuxKart)
+  https://freesound.org/people/daveincamas/
+  Licens: CC BY 3.0 / CC BY-SA 3.0
+
+klap0.mp3, klap1.mp3
+  "10 Second Applause" af Mike Koenig, http://soundbible.com/989-10-Second-Applause.html
+  Licens: CC BY 3.0, https://creativecommons.org/licenses/by/3.0/
+
+snak.mp3
+  Restaurant, optaget af Alcappuccino, https://freesound.org/people/Alcappuccino/sounds/263528/
+  Licens: CC0
+
+slag.wav: bank0, bank1
+  "Knocking on wood or door" af Stephan, pdsounds.org. Public domain.
+
+slag.wav: klonk0
+  Optaget af hullum, https://freesound.org/people/hullum/sounds/415579/
+  Licens: CC0
+
+musik0-3.mp3, ding0-2.mp3
+  Skrevet til spillet og indspillet med FluidR3 GM af Frank Wen m.fl. (MIT-licens).
