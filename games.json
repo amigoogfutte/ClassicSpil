@@ -145,5 +145,12 @@
     "tekst": "Kør racerløb i Danmark: gennem landsbyen, havnebyen, Vestkysten og landevejen mellem rapsmarkerne. Vælg mellem seks biler, saml våben, og vind mesterskabet.",
     "farve": "#c9422e",
     "tilføjet": "2026-12-21"
+  },
+  {
+    "id": "bowling",
+    "navn": "Bowling",
+    "tekst": "Vælt keglerne med skru i kuglen på fire baner: børnebanen, nye baner, lidt brugte og helt slidte. Op til 6 spillere, eller mod computeren.",
+    "farve": "#6b2a7a",
+    "tilføjet": "2026-12-23"
   }
 ]
