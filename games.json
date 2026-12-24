@@ -152,5 +152,12 @@
     "tekst": "Vælt keglerne med skru i kuglen på fire baner: børnebanen, nye baner, lidt brugte og helt slidte. Op til 6 spillere, eller mod computeren.",
     "farve": "#6b2a7a",
     "tilføjet": "2026-12-23"
+  },
+  {
+    "id": "falskhoene",
+    "navn": "Falsk Høne",
+    "tekst": "Alle er høns i strikkede trøjer, men én af dem er en ræv. Løs opgaver på gården, følg sporene i sneen, og stem ræven ud, før den plukker jer alle.",
+    "farve": "#1a2452",
+    "tilføjet": "2026-12-24"
   }
 ]
