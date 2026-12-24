@@ -21,3 +21,9 @@ Med integrationen **Spil** i Home Assistant samles tallene fra alle telefoner og
 4. Åbn **Spil** i sidemenuen. Send linket derfra til alle, der spiller (eller koden, hvis de allerede har Spil på hjemmeskærmen: ⚙️ → indsæt kode → Forbind).
 
 Tallene ligger i `/config/spil/enheder.json`. Samme navn på flere telefoner tælles som samme spiller.
+
+## Spil sammen med kode
+
+Integrationen **Spil** har også et relæ, så telefoner kan spille mod hinanden (`custom_components/spil/rum.py`, WebSocket på `/api/spil/rum/<nøgle>`).
+Den, der opretter et spil, får en kode på 5 bogstaver og er vært: hans telefon regner spillet ud, og relæet sender kun beskeder videre. Intet gemmes.
+Relæet er ikke bundet til ét spil – et nyt spil sender blot sit eget `spil`-navn, når det opretter et rum. Falsk Høne (`games/falskhoene/net.js`) er det første, der bruger det.

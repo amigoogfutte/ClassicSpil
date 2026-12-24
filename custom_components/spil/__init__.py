@@ -2,6 +2,7 @@
 
 Hver telefon/tablet med Spil-appen sender sine tal hertil (hele tællingen hver gang, så intet tælles dobbelt).
 Tallene ligger i /config/spil/enheder.json. Statistikken vises i sidemenuen under "Spil".
+Når telefoner spiller sammen, mødes de i et rum med kode – se rum.py.
 """
 
 from __future__ import annotations
@@ -20,7 +21,10 @@ from aiohttp import web
 from homeassistant.components import frontend
 from homeassistant.components.http import HomeAssistantView, StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import EVENT_HOMEASSISTANT_STOP
 from homeassistant.core import HomeAssistant
+
+from .rum import Central, RumView
 
 _LOGGER = logging.getLogger(__name__)
 DOMAIN = "spil"
@@ -207,9 +211,16 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     data = hass.data.setdefault(DOMAIN, {})
     if not data.get("http"):
         await hass.http.async_register_static_paths([StaticPathConfig(APP_URL, str(WWW), False)])
-        for v in (IndView(hass, store), DataView(hass, store), StartView()):
+        central = data["central"] = Central()
+        for v in (IndView(hass, store), DataView(hass, store), StartView(), RumView(hass, store, central)):
             hass.http.register_view(v)
+
+        async def _stop(_event) -> None:
+            await central.stop()
+
+        hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, _stop)
         data["http"] = True
+    data["central"].start()
     frontend.async_register_built_in_panel(
         hass, component_name="iframe", sidebar_title="Spil", sidebar_icon="mdi:gamepad-variant-outline",
         frontend_url_path=PANEL, config={"url": f"{APP_URL}/index.html"}, require_admin=True, update=True,
@@ -219,4 +230,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     frontend.async_remove_panel(hass, PANEL)
+    if central := hass.data.get(DOMAIN, {}).get("central"):
+        await central.stop()
     return True
