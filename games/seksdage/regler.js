@@ -1,11 +1,13 @@
 // 6-dagesløb: regler og computerspillere. Ingen skærm her, så filen kan testes for sig selv.
 // Kort er tal 0-51: farve*13 + værdi, hvor farve er 0 klør, 1 ruder, 2 hjerter, 3 spar og værdi 0=toer ... 11=konge, 12=es.
+// Esset er altid lavest. Brug rang(c), når to kort skal sammenlignes.
 (function (rod) {
 'use strict';
 const KLOER = 0, RUDER = 1, HJERTER = 2, SPAR = 3;
 const farve = c => c / 13 | 0, vaerdi = c => c % 13;
 const DAME = 10, KONGE = 11, ES = 12, SYV = 5;
 const PASPOINT = 5;
+const rang = c => c % 13 === ES ? -1 : c % 13;
 const DAGE = [
   { navn: 'Færrest stik', kort: 'Stik', tekst: '2 point pr. stik' },
   { navn: 'Færrest klør', kort: 'Klør', tekst: '2 point pr. klør' },
@@ -28,10 +30,9 @@ function raekker(n) {
 }
 const RK = {}; for (const n of [3, 4, 5, 6, 7]) RK[n] = raekker(n);
 function bland(a, r) { for (let i = a.length - 1; i > 0; i--) { const j = r() * (i + 1) | 0; const t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
-const kabVaerdi = c => vaerdi(c) === ES ? -1 : vaerdi(c);
 const ORDEN = [SPAR, HJERTER, KLOER, RUDER];
-function sorter(h, dag) {
-  return h.sort((a, b) => ORDEN.indexOf(farve(a)) - ORDEN.indexOf(farve(b)) || (dag === 5 ? kabVaerdi(a) - kabVaerdi(b) : vaerdi(a) - vaerdi(b)));
+function sorter(h) {
+  return h.sort((a, b) => ORDEN.indexOf(farve(a)) - ORDEN.indexOf(farve(b)) || rang(a) - rang(b));
 }
 function nytSpil(n, opt) {
   opt = opt || {};
@@ -41,7 +42,7 @@ function giv(s, r) {
   r = r || Math.random;
   s.dag++; if (s.dag > 0) s.giver = (s.giver + 1) % s.n;
   const k = bland(kortsaet(s.n), r), pr = k.length / s.n;
-  s.hand = []; for (let p = 0; p < s.n; p++) s.hand.push(sorter(k.slice(p * pr, p * pr + pr), s.dag));
+  s.hand = []; for (let p = 0; p < s.n; p++) s.hand.push(sorter(k.slice(p * pr, p * pr + pr)));
   s.point = Array(s.n).fill(0); s.stik = Array(s.n).fill(0); s.bord = []; s.set = []; s.stikNr = 0; s.taget = 0; s.fase = 'spil';
   s.ikke = Array.from({ length: s.n }, () => []); // kort som de andre ved, at spilleren ikke har
   s.tur = (s.giver + 1) % s.n; s.foerst = s.tur;
@@ -79,7 +80,7 @@ function stikPoint(dag, kort, sidste) {
   return 0;
 }
 const alt = s => [0, 2 * (s.n === 6 ? 12 : 13), 20, 20, 0, 0][s.dag]; // så mange point er der i alt den dag
-function vinderAf(bord) { let b = bord[0]; for (const x of bord) if (farve(x.c) === farve(b.c) && vaerdi(x.c) > vaerdi(b.c)) b = x; return b.p; }
+function vinderAf(bord) { let b = bord[0]; for (const x of bord) if (farve(x.c) === farve(b.c) && rang(x.c) > rang(b.c)) b = x; return b.p; }
 function slut(s) { s.fase = 'dagslut'; s.tavle.push(s.point.slice()); }
 function naeste(s) { let t = s.tur; for (let i = 0; i < s.n; i++) { t = (t + 1) % s.n; if (s.hand[t].length) return t; } return -1; }
 function spil(s, p, c) {
@@ -109,7 +110,7 @@ const total = (s, p) => s.tavle.reduce((a, r) => a + r[p], 0);
 const totaler = s => Array.from({ length: s.n }, (_, p) => total(s, p));
 
 // ---------- computerspillere ----------
-const hoej = a => a.reduce((x, c) => vaerdi(c) > vaerdi(x) ? c : x), lav = a => a.reduce((x, c) => vaerdi(c) < vaerdi(x) ? c : x);
+const hoej = a => a.reduce((x, c) => rang(c) > rang(x) ? c : x), lav = a => a.reduce((x, c) => rang(c) < rang(x) ? c : x);
 const farlig = (dag, c) => (dag === 1 && farve(c) === KLOER) || (dag === 2 && vaerdi(c) === DAME) || (dag === 3 && vaerdi(c) === KONGE && (farve(c) === KLOER || farve(c) === SPAR));
 // Tommelfingerregler: hurtige og fornuftige, bruges også til at spille resten af runden igennem i hovedet.
 function regel(s, p, r) {
@@ -128,11 +129,11 @@ function regel(s, p, r) {
   if (!s.bord.length) { // udspil
     if (d === 4) { return h.length > 2 ? hoej(L) : r() < .5 ? hoej(L) : lav(L); }
     let best = L[0], bs = 1e9;
-    for (const c of L) { const f = farve(c); let u = vaerdi(c) + h.filter(x => farve(x) === f).length * .7 + r();
+    for (const c of L) { const f = farve(c); let u = rang(c) + h.filter(x => farve(x) === f).length * .7 + r();
       if (farlig(d, c)) u += d === 1 ? 1 : 12;
-      if (d === 3 && (f === KLOER || f === SPAR)) { if (vaerdi(c) > DAME) u += 14; else if (h.includes(f * 13 + KONGE)) u += 5; else u -= 3; }
-      if (d === 3 && (f === RUDER || f === HJERTER)) u -= vaerdi(c) * .6;
-      if (d === 2 && vaerdi(c) > DAME) u += 5;
+      if (d === 3 && (f === KLOER || f === SPAR)) { if (rang(c) > DAME) u += 14; else if (h.includes(f * 13 + KONGE)) u += 5; else u -= 3; }
+      if (d === 3 && (f === RUDER || f === HJERTER)) u -= rang(c) * .6;
+      if (d === 2 && rang(c) > DAME) u += 5;
       if (u < bs) { bs = u; best = c; } }
     return best;
   }
@@ -140,10 +141,10 @@ function regel(s, p, r) {
   if (!foelger) { // smid det værste af
     const g = L.filter(c => farlig(d, c)); if (g.length && d !== 1) return hoej(g); if (d === 1 && g.length && r() < .75) return hoej(g);
     if (d === 4) return hoej(L);
-    let best = L[0], bs = -1e9; for (const c of L) { let u = vaerdi(c) - h.filter(x => farve(x) === farve(c)).length * .8 + r(); if (d === 3 && vaerdi(c) === ES && (farve(c) === KLOER || farve(c) === SPAR)) u += 8; if (d === 2 && vaerdi(c) > DAME) u += 3; if (u > bs) { bs = u; best = c; } } return best;
+    let best = L[0], bs = -1e9; for (const c of L) { let u = rang(c) - h.filter(x => farve(x) === farve(c)).length * .8 + r(); if (d === 2 && rang(c) > DAME) u += 3; if (u > bs) { bs = u; best = c; } } return best;
   }
-  let top = s.bord[0].c; for (const x of s.bord) if (farve(x.c) === f && vaerdi(x.c) > vaerdi(top)) top = x.c;
-  const under = L.filter(c => vaerdi(c) < vaerdi(top)), over = L.filter(c => vaerdi(c) > vaerdi(top)), sidst = s.bord.length === s.n - 1;
+  let top = s.bord[0].c; for (const x of s.bord) if (farve(x.c) === f && rang(x.c) > rang(top)) top = x.c;
+  const under = L.filter(c => rang(c) < rang(top)), over = L.filter(c => rang(c) > rang(top)), sidst = s.bord.length === s.n - 1;
   const iStik = stikPoint(d, s.bord.map(x => x.c), h.length === 1);
   if (d === 4) return h.length > 2 ? hoej(L) : under.length ? hoej(under) : lav(L);
   const gu = under.filter(c => farlig(d, c)); if (gu.length) return hoej(gu);
@@ -191,6 +192,6 @@ function vaelg(s, p, niveau, r, maxMs) {
   if (!g) return regel(s, p, r);
   let b = 0; for (let i = 1; i < L.length; i++) if (sum[i] < sum[b] - 1e-9) b = i; return L[b];
 }
-const SD = { DAGE, UD, KLOER, RUDER, HJERTER, SPAR, SYV, ES, PASPOINT, farve, vaerdi, kortsaet, RK, nytSpil, giv, lovlige, spil, pas, total, totaler, vaelg, regel, sorter, alt };
+const SD = { DAGE, UD, KLOER, RUDER, HJERTER, SPAR, SYV, ES, PASPOINT, farve, vaerdi, rang, kortsaet, RK, nytSpil, giv, lovlige, spil, pas, total, totaler, vaelg, regel, sorter, alt };
 if (typeof module !== 'undefined' && module.exports) module.exports = SD; else rod.SD = SD;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
