@@ -159,5 +159,12 @@
     "tekst": "Alle er høns i strikkede trøjer, men én af dem er en ræv. Løs opgaver på gården, følg sporene i sneen, og stem ræven ud, før den plukker jer alle.",
     "farve": "#1a2452",
     "tilføjet": "2026-12-24"
+  },
+  {
+    "id": "seksdage",
+    "navn": "6-dagesløb",
+    "tekst": "Kortspil over seks dage: færrest stik, klør, damer og sorte konger, ikke sidste stik – og kabalen til sidst. 2-6 modspillere.",
+    "farve": "#1e5b47",
+    "tilføjet": "2026-12-25"
   }
 ]

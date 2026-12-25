@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="da"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#14212b">
+<title>6-dagesløb</title>
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../../icons/icon-180.png">
+<style>
+@font-face{font-family:Rytter;src:url(skrift.woff2) format('woff2');font-weight:600}
+@font-face{font-family:Rytter;src:url(skrift-fed.woff2) format('woff2');font-weight:800}
+:root{--hal:#14212b;--hal2:#1f3240;--fyr:#e2b87e;--filt:#1e5b47;--blaa:#3e86c6;--gul:#f6c516;--roed:#d2342b;--papir:#fcfbf6;--blaek:#16222c;--cw:68px;--ch:97px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--hal);color:#fff;font:600 18px/1.3 Rytter,"Arial Narrow",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+:focus-visible{outline:3px solid var(--gul);outline-offset:2px}
+#top{position:fixed;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top) + 4px) 8px 4px;display:flex;align-items:center;gap:6px;z-index:60}
+#home{color:#fff;text-decoration:none;font-size:36px;line-height:1;width:32px;height:44px;display:flex;align-items:center;justify-content:center;flex:none}
+#dag{flex:1;min-width:0;line-height:1.1}
+#dag b{display:block;font-weight:800;font-size:21px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#dag span{display:block;font-size:15px;color:#b9c7d1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#top button{background:var(--hal2);border-radius:8px;min-height:44px;min-width:44px;padding:0 12px;flex:none;display:flex;align-items:center;justify-content:center}
+#top svg{width:22px;height:22px;display:block}
+#scene{position:fixed;left:0;right:0;bottom:0}
+#bane{position:absolute;inset:0;width:100%;height:100%;display:block}
+#status{position:absolute;left:8px;right:8px;text-align:center;font-size:19px;line-height:26px;height:26px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#status.min{color:var(--gul)}
+/* kort */
+.k{position:absolute;left:0;top:0;width:var(--cw);height:var(--ch);margin:calc(var(--ch)/-2) 0 0 calc(var(--cw)/-2);border-radius:calc(var(--cw)*.09);background:var(--papir);box-shadow:0 0 0 .6px rgba(20,33,43,.55),0 2px 5px rgba(5,14,20,.38);transition:transform .3s cubic-bezier(.2,.75,.3,1),opacity .25s,filter .15s;will-change:transform;color:var(--blaek)}
+.k.r{color:#c4231b}
+.k svg{width:100%;height:100%;display:block;pointer-events:none}
+.k.min{cursor:pointer}
+.k.daempet{filter:brightness(.66) saturate(.7)}
+.k.vandt{box-shadow:0 0 0 3px var(--gul),0 3px 9px rgba(5,14,20,.45)}
+.k.straks{transition:none}
+.k.bag{background:#23507c;box-shadow:inset 0 0 0 3px var(--papir),0 1px 3px rgba(5,14,20,.4)}
+@keyframes nej{25%{margin-left:calc(var(--cw)/-2 - 6px)}75%{margin-left:calc(var(--cw)/-2 + 6px)}}
+.k.nej{animation:nej .14s 2}
+/* ryttere */
+.ry{position:absolute;left:0;top:0;width:66px;margin-left:-33px;margin-top:-33px;text-align:center;transition:transform .45s cubic-bezier(.3,.7,.3,1);pointer-events:none}
+.ry .cyk{width:50px;height:38px;display:block;margin:0 auto -5px;overflow:visible}
+.ry.v .cyk{transform:scaleX(-1)}
+.ry .pl{position:relative;display:inline-flex;align-items:center;gap:5px;max-width:78px;margin:0 -6px;background:var(--papir);color:var(--blaek);border-radius:4px;padding:0 5px;line-height:22px;height:22px;box-shadow:0 1px 3px rgba(40,20,0,.45)}
+.ry .nv{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ry .to{font-weight:800;font-size:18px}
+.ry.tur .pl{background:var(--gul)}
+.ry .dg{position:absolute;right:-1px;top:-5px;min-width:26px;height:22px;line-height:22px;border-radius:11px;background:var(--roed);color:#fff;font-weight:800;font-size:16px;padding:0 5px}
+.ry .an{position:absolute;left:-1px;top:-5px;height:22px;min-width:20px;line-height:22px;border-radius:4px;background:#23507c;color:#fff;font-weight:800;font-size:15px;padding:0 5px;box-shadow:0 0 0 1.5px var(--papir)}
+.ry.ude .cyk{opacity:.45}
+.ry.smal .an,.ry.smal .dg{height:18px;line-height:18px;font-size:13px;min-width:17px;padding:0 4px;top:-7px}.ry.smal .an{left:5px}.ry.smal .dg{right:4px;min-width:24px}
+.ry.smal .pl{gap:3px;padding:0 3px;max-width:62px;height:20px;line-height:20px}.ry.smal .nv{font-size:13px}.ry.smal .to{font-size:16px}
+@keyframes hjul{to{stroke-dashoffset:-31.4}}
+.ry.tur .eg{animation:hjul .5s linear infinite}
+@keyframes op{0%{opacity:0;transform:translate(-50%,0) scale(.6)}20%{opacity:1;transform:translate(-50%,-14px) scale(1.15)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-46px) scale(1)}}
+.fl{position:absolute;font-weight:800;font-size:34px;color:#fff;-webkit-text-stroke:5px var(--roed);paint-order:stroke fill;animation:op 1.3s ease-out forwards;z-index:58;pointer-events:none}
+#pas{position:absolute;left:50%;transform:translateX(-50%);z-index:55;background:var(--gul);color:var(--blaek);font-weight:800;font-size:22px;border-radius:10px;min-height:56px;padding:0 26px;box-shadow:0 4px 0 #a88300,0 10px 26px rgba(0,0,0,.5);display:none;white-space:nowrap}
+#pas:active{transform:translate(-50%,3px);box-shadow:0 1px 0 #a88300}
+@media(max-width:400px){#top{gap:4px;padding-left:4px;padding-right:6px}#top button{padding:0 9px}}
+/* ark */
+#ark{position:fixed;inset:0;z-index:70;display:none;align-items:flex-end;justify-content:center;background:rgba(8,16,22,.5)}
+#ark.on{display:flex}
+#arkb{width:100%;max-width:560px;max-height:calc(100% - env(safe-area-inset-top) - 12px);overflow:auto;-webkit-overflow-scrolling:touch;background:var(--papir);color:var(--blaek);border-radius:14px 14px 0 0;padding:20px 18px calc(env(safe-area-inset-bottom) + 18px);border-top:10px solid var(--fyr);touch-action:pan-y}
+@media(min-width:700px){#ark{align-items:center}#arkb{border-radius:14px;padding-bottom:20px}}
+#arkb h1{font-weight:800;font-size:46px;line-height:1;margin:0 0 6px}
+#arkb h2{font-weight:800;font-size:34px;line-height:1.05;margin:0 0 6px}
+#arkb h3{font-weight:800;font-size:22px;margin:18px 0 4px}
+#arkb p{margin:0 0 14px;font-size:20px;line-height:1.35}
+#arkb .lab{font-size:18px;margin:14px 0 6px}
+.seg{display:flex;gap:4px;background:#e4e6e3;border-radius:10px;padding:4px}
+.seg button{flex:1;min-height:46px;background:none;border-radius:7px;font-size:19px;padding:0 4px;color:var(--blaek)}
+.seg button.on{background:var(--hal);color:#fff}
+.go,.ned{display:block;width:100%;min-height:54px;border-radius:10px;font-size:22px;font-weight:800;margin-top:14px}
+.go{background:var(--roed);color:#fff;box-shadow:0 4px 0 #8f1d16}.go:active{transform:translateY(3px);box-shadow:0 1px 0 #8f1d16}
+.ned{background:#e4e6e3;color:var(--blaek);font-weight:600;font-size:20px;margin-top:12px}
+table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:19px;margin:8px 0 4px}
+th,td{padding:0;height:38px;text-align:center;font-weight:600}
+th:first-child,td:first-child{width:74px;text-align:left;padding-left:6px;white-space:nowrap}
+thead th{height:auto;padding:0 1px 5px;font-size:16px;vertical-align:bottom}
+thead .cyk{width:34px;height:26px;display:block;margin:0 auto 1px;overflow:visible}
+thead div{overflow:hidden;text-overflow:clip;white-space:nowrap}
+tbody tr{border-top:1px solid #d5d7d2}
+tbody tr.nu{background:#f3e3c8}
+tbody tr.nu td{font-weight:800}
+tbody td.tom{color:#767f84}
+tfoot td{border-top:3px solid var(--blaek);font-weight:800;font-size:25px;height:46px}
+tfoot td:first-child{font-size:19px}
+td.foer,th.foer{background:var(--gul)}
+.regl{margin:0;padding:0;list-style:none}.regl li{display:grid;grid-template-columns:62px 1fr;gap:4px;padding:9px 0;border-top:1px solid #d5d7d2;font-size:19px;line-height:1.3}.regl b{font-weight:800}
+@media (prefers-reduced-motion:reduce){.k,.ry{transition-duration:.01s}.ry.tur .eg{animation:none}}
+</style></head><body>
+<div id="top"><a id="home" href="../../" aria-label="Tilbage til Spil">‹</a><div id="dag"><b>6-dagesløb</b><span></span></div>
+<button id="btav">Tavle</button><button id="blyd" aria-label="Lyd"></button><button id="bmen">Menu</button></div>
+<div id="scene"><canvas id="bane"></canvas><div id="lag"></div><div id="status" aria-live="polite"></div><button id="pas">Meld pas, 5 point</button></div>
+<div id="ark" role="dialog" aria-modal="true"><div id="arkb"></div></div>
+<div id="sb" style="position:fixed;visibility:hidden;height:env(safe-area-inset-bottom);width:1px;bottom:0"></div>
+<script src="regler.js"></script>
+<script src="kort.js"></script>
+<script src="spil.js"></script>
+</body></html>
