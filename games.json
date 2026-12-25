@@ -166,5 +166,12 @@
     "tekst": "Kortspil over seks dage: færrest stik, klør, damer og sorte konger, ikke sidste stik – og kabalen til sidst. 2-6 modspillere.",
     "farve": "#1e5b47",
     "tilføjet": "2026-12-25"
+  },
+  {
+    "id": "syvkabale",
+    "navn": "7-kabale",
+    "tekst": "Den klassiske kabale med de syv søjler. Vend 1 eller 3 kort, vælg let, mellem eller svær, og prøv dagens kabale.",
+    "farve": "#14523a",
+    "tilføjet": "2026-12-25"
   }
 ]

@@ -1,0 +1,11 @@
+7-kabale
+========
+Kort, bagsider og figurer er tegnet til spillet.
+
+lyd/kort.wav
+  Klippet og samlet fra "Casino Audio" af Kenney Vleugels, https://kenney.nl/assets/casino-audio
+  Licens: CC0
+
+skrift.woff2 og tallene på kortene
+  Bitter, Copyright 2011 The Bitter Project Authors (https://github.com/solmatas/BitterPro)
+  Licens: SIL Open Font License 1.1, http://scripts.sil.org/OFL
