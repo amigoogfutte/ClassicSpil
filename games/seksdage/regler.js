@@ -16,19 +16,20 @@ const DAGE = [
   { navn: 'Ikke sidste stik', kort: 'Sidste', tekst: '20 point for stikket' },
   { navn: 'Kabalen', kort: 'Kabale', tekst: '5 point pr. pas' }
 ];
-// Toere der tages ud, så alle får lige mange kort. Klør røres kun, når alle fire toere skal ud.
-const UD = { 3: [RUDER], 4: [], 5: [RUDER, HJERTER], 6: [RUDER, HJERTER, SPAR, KLOER], 7: [RUDER, HJERTER, SPAR] };
-function kortsaet(n) { const ud = UD[n].map(f => f * 13); const k = []; for (let c = 0; c < 52; c++) if (!ud.includes(c)) k.push(c); return k; }
-// Kabalens rækkefølge i en farve: op fra 8 til konge, ned fra 6 til es (es er lavest her).
-function raekker(n) {
-  const ud = UD[n], op = [], ned = [];
-  for (let f = 0; f < 4; f++) {
-    op.push([6, 7, 8, 9, 10, 11].map(v => f * 13 + v));
-    ned.push([4, 3, 2, 1, 0, 12].filter(v => !(v === 0 && ud.includes(f))).map(v => f * 13 + v));
-  }
+// Kort der tages ud, så alle får lige mange: altid de lavest mulige, og aldrig kort der giver point (klør, damer, sorte konger).
+// Esset er lavest, så ruder, hjerter og spar es ryger først. Med 6 spillere skal der et fjerde kort ud, og det er ruder 2.
+const UD = { 3: [25], 4: [], 5: [25, 38], 6: [25, 38, 51, 13], 7: [25, 38, 51] };
+const UD_FOER = { 3: [13], 4: [], 5: [13, 26], 6: [13, 26, 39, 0], 7: [13, 26, 39] }; // før 25.12.2026 var det toerne
+function kortsaet(ud) { const k = []; for (let c = 0; c < 52; c++) if (!ud.includes(c)) k.push(c); return k; }
+// Kabalens rækkefølge i en farve: op fra 8 til konge, ned fra 6 til es (es er lavest).
+function raekker(ud) {
+  const op = [], ned = [], ind = c => !ud.includes(c);
+  for (let f = 0; f < 4; f++) { op.push([6, 7, 8, 9, 10, 11].map(v => f * 13 + v).filter(ind)); ned.push([4, 3, 2, 1, 0, 12].map(v => f * 13 + v).filter(ind)); }
   return { op, ned };
 }
-const RK = {}; for (const n of [3, 4, 5, 6, 7]) RK[n] = raekker(n);
+function saetUd(s, ud) { s.ud = ud; s.rk = raekker(ud); }
+// Et løb gemt af en ældre udgave: gør den igangværende omgang færdig med de kort, der er givet.
+function genoptag(s) { if (!s.ud) saetUd(s, UD_FOER[s.n]); s.hand.forEach(sorter); return s; }
 function bland(a, r) { for (let i = a.length - 1; i > 0; i--) { const j = r() * (i + 1) | 0; const t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
 const ORDEN = [SPAR, HJERTER, KLOER, RUDER];
 function sorter(h) {
@@ -41,7 +42,7 @@ function nytSpil(n, opt) {
 function giv(s, r) {
   r = r || Math.random;
   s.dag++; if (s.dag > 0) s.giver = (s.giver + 1) % s.n;
-  const k = bland(kortsaet(s.n), r), pr = k.length / s.n;
+  saetUd(s, UD[s.n]); const k = bland(kortsaet(s.ud), r), pr = k.length / s.n;
   s.hand = []; for (let p = 0; p < s.n; p++) s.hand.push(sorter(k.slice(p * pr, p * pr + pr)));
   s.point = Array(s.n).fill(0); s.stik = Array(s.n).fill(0); s.bord = []; s.set = []; s.stikNr = 0; s.taget = 0; s.fase = 'spil';
   s.ikke = Array.from({ length: s.n }, () => []); // kort som de andre ved, at spilleren ikke har
@@ -57,7 +58,7 @@ function giv(s, r) {
 function kabKan(s, c) {
   const f = farve(c), v = vaerdi(c), k = s.kab[f];
   if (v === SYV) return !k.i; if (!k.i) return false;
-  const R = RK[s.n]; return R.op[f][k.op] === c || R.ned[f][k.ned] === c;
+  const R = s.rk; return R.op[f][k.op] === c || R.ned[f][k.ned] === c;
 }
 function lovlige(s, p) {
   const h = s.hand[p];
@@ -79,7 +80,7 @@ function stikPoint(dag, kort, sidste) {
   }
   return 0;
 }
-const alt = s => [0, 2 * (s.n === 6 ? 12 : 13), 20, 20, 0, 0][s.dag]; // så mange point er der i alt den dag
+const alt = s => [0, 2 * kortsaet(s.ud).filter(c => farve(c) === KLOER).length, 20, 20, 0, 0][s.dag]; // så mange point er der i alt den dag
 function vinderAf(bord) { let b = bord[0]; for (const x of bord) if (farve(x.c) === farve(b.c) && rang(x.c) > rang(b.c)) b = x; return b.p; }
 function slut(s) { s.fase = 'dagslut'; s.tavle.push(s.point.slice()); }
 function naeste(s) { let t = s.tur; for (let i = 0; i < s.n; i++) { t = (t + 1) % s.n; if (s.hand[t].length) return t; } return -1; }
@@ -88,7 +89,7 @@ function spil(s, p, c) {
   h.splice(i, 1); s.set.push(c);
   if (s.dag === 5) {
     const f = farve(c), k = s.kab[f];
-    if (vaerdi(c) === SYV) k.i = true; else if (RK[s.n].op[f][k.op] === c) k.op++; else k.ned++;
+    if (vaerdi(c) === SYV) k.i = true; else if (s.rk.op[f][k.op] === c) k.op++; else k.ned++;
     if (!h.length) ev.faerdig = true;
     s.tur = naeste(s); if (s.tur < 0) { slut(s); ev.dagslut = true; }
     return ev;
@@ -103,7 +104,7 @@ function spil(s, p, c) {
   return ev;
 }
 function pas(s, p) {
-  for (let f = 0; f < 4; f++) { const k = s.kab[f], R = RK[s.n]; for (const c of k.i ? [R.op[f][k.op], R.ned[f][k.ned]] : [f * 13 + SYV]) if (c !== undefined && !s.ikke[p].includes(c)) s.ikke[p].push(c); }
+  for (let f = 0; f < 4; f++) { const k = s.kab[f], R = s.rk; for (const c of k.i ? [R.op[f][k.op], R.ned[f][k.ned]] : [f * 13 + SYV]) if (c !== undefined && !s.ikke[p].includes(c)) s.ikke[p].push(c); }
   s.point[p] += PASPOINT; s.pas[p]++; s.tur = naeste(s); return { p, pas: true };
 }
 const total = (s, p) => s.tavle.reduce((a, r) => a + r[p], 0);
@@ -117,7 +118,7 @@ function regel(s, p, r) {
   const L = lovlige(s, p); if (L.length < 2) return L[0];
   const d = s.dag, h = s.hand[p];
   if (d === 5) {
-    let best = L[0], bs = -1e9; const R = RK[s.n];
+    let best = L[0], bs = -1e9; const R = s.rk;
     for (const c of L) {
       const f = farve(c), k = s.kab[f]; let u = r() * .6;
       const se = (rk, i) => { let egne = 0; for (let j = i; j < rk.length; j++) if (h.includes(rk[j])) egne += 1 + (rk.length - i) * .15; if (rk[i] !== undefined && !h.includes(rk[i])) egne -= 1.4; return egne; };
@@ -154,12 +155,12 @@ function regel(s, p, r) {
   return sidst ? hoej(pas0(over)) : lav(pas0(over));
 }
 function kopi(s) {
-  return { n: s.n, syvere: s.syvere, dag: s.dag, hand: s.hand.map(h => h.slice()), bord: s.bord.slice(), set: s.set.slice(), stikNr: s.stikNr, taget: s.taget, tur: s.tur,
+  return { n: s.n, ud: s.ud, rk: s.rk, syvere: s.syvere, dag: s.dag, hand: s.hand.map(h => h.slice()), bord: s.bord.slice(), set: s.set.slice(), stikNr: s.stikNr, taget: s.taget, tur: s.tur,
     point: s.point.slice(), stik: s.stik.slice(), ikke: Array.from({ length: s.n }, () => []), kab: s.kab && s.kab.map(k => ({ i: k.i, op: k.op, ned: k.ned })), pas: s.pas && s.pas.slice(), tavle: [], fase: 'spil' };
 }
 // Gæt på en fordeling af de kort, spilleren ikke kan se, som passer med det, der er sket.
 function gaet(s, p, r) {
-  const k = kopi(s), kendt = new Set(s.set.concat(s.hand[p])), rest = kortsaet(s.n).filter(c => !kendt.has(c));
+  const k = kopi(s), kendt = new Set(s.set.concat(s.hand[p])), rest = kortsaet(s.ud).filter(c => !kendt.has(c));
   const nej = s.ikke.map(a => new Set(a));
   for (let fors = 0; fors < 12; fors++) {
     const plads = s.hand.map((h, q) => q === p ? 0 : h.length), nye = s.hand.map((h, q) => q === p ? h.slice() : []);
@@ -192,6 +193,6 @@ function vaelg(s, p, niveau, r, maxMs) {
   if (!g) return regel(s, p, r);
   let b = 0; for (let i = 1; i < L.length; i++) if (sum[i] < sum[b] - 1e-9) b = i; return L[b];
 }
-const SD = { DAGE, UD, KLOER, RUDER, HJERTER, SPAR, SYV, ES, PASPOINT, farve, vaerdi, rang, kortsaet, RK, nytSpil, giv, lovlige, spil, pas, total, totaler, vaelg, regel, sorter, alt };
+const SD = { DAGE, UD, KLOER, RUDER, HJERTER, SPAR, SYV, ES, PASPOINT, farve, vaerdi, rang, kortsaet, genoptag, nytSpil, giv, lovlige, spil, pas, total, totaler, vaelg, regel, sorter, alt };
 if (typeof module !== 'undefined' && module.exports) module.exports = SD; else rod.SD = SD;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

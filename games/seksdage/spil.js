@@ -205,7 +205,7 @@ function nyDag() {
 function dagIntro(id) { ark(`<h2>${S.dag + 1}. omgang: ${DAGE[S.dag].navn}</h2><p>${forklar(S.dag)}</p><button class="go" id="a1">Start ${S.dag + 1}. omgang</button>`, () => { $('a1').onclick = async () => { audio(); lukArk(); lyd.start(); await givKort(id); if (id === loeb) koerDag(id); }; }); }
 function nytLoeb() { audio(); const n = VALG.mod + 1; navne = [mitNavn()].concat(NAVNE.slice(0, n - 1)); S = SD.nytSpil(n, { syvere: VALG.syvere, giver: Math.random() * n | 0 }); nyDag(); }
 function fortsaet(g) {
-  audio(); S = g.S; S.hand.forEach(h => SD.sorter(h)); navne = g.navne; navne[0] = mitNavn(); VALG.niv = g.niv; const id = ++loeb; lukArk(); lavRyttere(); venterStik = false; bordet = S.bord.slice(); maal(); tegnBane(); top(); visAlt();
+  audio(); S = SD.genoptag(g.S); navne = g.navne; navne[0] = mitNavn(); VALG.niv = g.niv; const id = ++loeb; lukArk(); lavRyttere(); venterStik = false; bordet = S.bord.slice(); maal(); tegnBane(); top(); visAlt();
   if (S.fase === 'dagslut') dagSlut(false); else koerDag(id);
 }
 function stop() { loeb++; valgCb = null; if (pasCb) pasCb(); $('pas').style.display = 'none'; venterStik = false; }
@@ -213,14 +213,16 @@ function menu() {
   const g = LS.get('spil', null); stop(); S = null; $('lag').innerHTML = ''; els = new Map(); ryt = []; status(''); maal(); tegnBane(); top();
   const seg = (k, l) => `<div class="seg" data-k="${k}">${l.map(([v, t]) => `<button data-v="${v}" class="${String(VALG[k]) === String(v) ? 'on' : ''}" aria-pressed="${String(VALG[k]) === String(v)}">${t}</button>`).join('')}</div>`;
   ark(`<h1>6-dagesløb</h1><p>Seks omgange med hver sin regel. Esset er lavest. Færrest strafpoint vinder.</p>${g && g.S ? `<button class="go" id="a0">Fortsæt løbet, ${g.S.dag + 1}. omgang</button>` : ''}
-<div class="lab">Modspillere</div>${seg('mod', [2, 3, 4, 5, 6].map(x => [x, x]))}<div class="lab">Computeren spiller</div>${seg('niv', [[0, 'Let'], [1, 'Mellem'], [2, 'Svært']])}<div class="lab">7'erne i kabalen</div>${seg('syvere', [['spil', 'Lægges undervejs'], ['klar', 'Ligger klar']])}
+<div class="lab">Modspillere</div>${seg('mod', [2, 3, 4, 5, 6].map(x => [x, x]))}<div class="not" id="udk">${kortTekst(VALG.mod + 1)}</div><div class="lab">Computeren spiller</div>${seg('niv', [[0, 'Let'], [1, 'Mellem'], [2, 'Svært']])}<div class="lab">7'erne i kabalen</div>${seg('syvere', [['spil', 'Lægges undervejs'], ['klar', 'Ligger klar']])}
 <button class="${g && g.S ? 'ned' : 'go'}" id="a1">${g && g.S ? 'Start et nyt løb' : 'Start løbet'}</button><button class="ned" id="a2">Regler</button>${stat.koert ? `<p style="margin:14px 0 0;font-size:18px">Du har vundet ${stat.vundet} af ${stat.koert} løb.</p>` : ''}`, () => {
     if ($('a0')) $('a0').onclick = () => fortsaet(g); $('a1').onclick = nytLoeb; $('a2').onclick = () => regler(menu);
-    document.querySelectorAll('.seg').forEach(s => s.onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; const k = s.dataset.k, v = b.dataset.v; VALG[k] = k === 'syvere' ? v : +v; LS.set('valg', VALG); s.querySelectorAll('button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); });
+    document.querySelectorAll('.seg').forEach(s => s.onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; const k = s.dataset.k, v = b.dataset.v; VALG[k] = k === 'syvere' ? v : +v; LS.set('valg', VALG); $('udk').textContent = kortTekst(VALG.mod + 1); s.querySelectorAll('button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); });
   });
 }
+const udTekst = n => SD.UD[n].length ? stor(og(SD.UD[n].map(navn))) + ' er taget ud' : 'Alle 52 kort er med';
+const kortTekst = n => `${udTekst(n)}. ${(52 - SD.UD[n].length) / n} kort til hver.`;
 function regler(tilbage) {
-  ark(`<h2>Regler</h2><p>Alle får lige mange kort. Du skal bekende kulør, hvis du kan. Der er ingen trumf, kongen er højest og esset lavest, og højeste kort i den farve, der blev spillet ud, tager stikket.</p><ul class="regl">${DAGE.map((_, d) => `<li><b>${d + 1}. omgang</b><span>${forklar(d)}</span></li>`).join('')}</ul><p style="margin-top:12px">Med 3, 5, 6 eller 7 spillere tages 1, 2, 4 eller 3 toere ud, så kortene går op. Når der ikke er flere strafpoint at hente i 2., 3. og 4. omgang, slutter omgangen med det samme.</p><p>Tryk på banen for at springe ventetid over.</p><button class="ned" id="a1">Tilbage</button>`, () => { $('a1').onclick = tilbage; }, tilbage);
+  ark(`<h2>Regler</h2><p>Alle får lige mange kort. Du skal bekende kulør, hvis du kan. Der er ingen trumf, kongen er højest og esset lavest, og højeste kort i den farve, der blev spillet ud, tager stikket.</p><ul class="regl">${DAGE.map((_, d) => `<li><b>${d + 1}. omgang</b><span>${forklar(d)}</span></li>`).join('')}</ul><h3>Kort der tages ud</h3><p>Det er altid de lavest mulige kort og aldrig kort, der giver point. Derfor bliver alle klør i spillet.</p><ul class="regl">${[3, 4, 5, 6, 7].map(n => `<li><b>${n} spillere</b><span>${kortTekst(n)}</span></li>`).join('')}</ul><p style="margin-top:12px">Når der ikke er flere strafpoint at hente i 2., 3. og 4. omgang, slutter omgangen med det samme.</p><p>Tryk på banen for at springe ventetid over.</p><button class="ned" id="a1">Tilbage</button>`, () => { $('a1').onclick = tilbage; }, tilbage);
 }
 
 // ---------- tryk ----------
