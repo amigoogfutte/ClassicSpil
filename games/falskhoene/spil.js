@@ -256,6 +256,8 @@ const venteKort=t=>skaerm(`<div class="ark lav"><h2>${t}</h2><p>Et øjeblik.</p>
 function opret(){laesFelter();S.mp={v:true,med:[],sT:0,hT:0,vaert:jegNavn};venteKort('Laver et spil');Net.opret(prof(),paa)}
 function gaaInd(){laesFelter();const k=S.kodeFelt||'';if(k.length!==5){sammen('Koden er på 5 bogstaver.');return}S.mp={v:false,med:[],sT:0,vaert:''};venteKort('Går med i spillet');Net.ind(k,prof(),paa)}
 function oprydMp(){$('raad').classList.remove('on','dom');for(const k of['dom','boble','skriv','kald','vent'])$(k).className='';$('hud').classList.remove('on');S.R=null;Mini.luk();lukKort();saetHoens();S.fase='menu';menu()}
+/* luk-knappen (luk.js): spiller man sammen, må spillet ikke stå stille, mens der spørges */
+window.LUK={pause:()=>!S.mp,tekst:()=>S.mp?(S.mp.v?'Så lukker spillet for alle.':'Så tager computeren over for dig.'):'',foer:()=>{if(S.mp)forlad()}};
 function forlad(){Net.farvel();S.mp=null;S.kodeFelt=null;S.pause=false;oprydMp()}
 function tilLobby(){oprydScene();S.fase='menu';sendLobby();tegnLobby()}
 function oprydScene(){S.slut=null;if(raev){raev.fjern();raev=null}Ly.tema('menu');$('hud').classList.remove('on');U.uSkjul.value=0;S.hs.forEach((p,i)=>{p.ude=false;p.raev=false;p.m.g.visible=true;p.m.skilt.visible=false;p.m.hale=0;p.fart=0;p.arb=0;const a=i/S.hs.length*TAU;p.x=Math.sin(a)*2.8;p.z=4.4+Math.cos(a)*1.4;p.rot=(R()-.5)*1.4})}

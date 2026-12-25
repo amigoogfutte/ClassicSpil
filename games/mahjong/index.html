@@ -6,6 +6,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0e4230">
 <title>Mahjong</title>
+<script src="../../luk.js"></script>
 <link rel="manifest" href="../../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../../icons/icon-180.png">
 <style>
@@ -18,7 +19,9 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--a);outline-offset:3
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #sp{touch-action:none}
 /* spillets linjer */
-#top{position:fixed;left:calc(var(--l) + 10px);right:calc(var(--r) + 10px);top:calc(var(--t) + 8px);height:52px;display:none;align-items:center;gap:10px;z-index:4;pointer-events:none}
+#top{position:fixed;left:calc(var(--l) + 57px);right:calc(var(--r) + 10px);top:calc(var(--t) + 8px);height:52px;display:none;align-items:center;gap:10px;z-index:4;pointer-events:none}
+@media (max-width:460px){#top{gap:7px}#titel{padding:0 12px;gap:6px}#titel b{font-size:15px;display:block}#tal{font-size:14px;flex:none}#titel small{font-size:13px}}
+@media (max-width:380px){#top{gap:5px}#top .rund{width:40px;height:40px}#titel{padding:0 11px;gap:5px}#titel b{font-size:14px}}
 #top.on,#bund.on{display:flex}
 .rund{pointer-events:auto;width:46px;height:46px;border-radius:50%;background:var(--glas);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:center;flex:none;text-decoration:none;color:#fff}
 .rund svg,#bund svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
