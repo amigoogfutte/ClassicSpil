@@ -184,14 +184,16 @@ function minTur(L) { // svarer med [rang, antal] kort eller null for pas
       if (c === null) { if (!valgt.size) return; tryk = null; const k = [...valgt]; valgt.clear(); knapper(null); r(k); return; }
       if (!kan.has(c)) { const e = els.get(c); lyd.nej(); if (e) { e.classList.remove('nej'); void e.offsetWidth; e.classList.add('nej'); } status(ens(c).length < S.k ? `Du skal lægge ${TAL[S.k]} ens, og du har kun ${saaMange(rang(c), ens(c).length)}` : 'For lavt. ' + krav(), true); return; }
       const v = valgt.has(c), andet = valgt.size && rang([...valgt][0]) !== rang(c);
-      if (S.k) { valgt.clear(); if (!v) [c].concat(ens(c).filter(x => x !== c)).slice(0, S.k).forEach(x => valgt.add(x)); }
+      if (rang(c) === RH.TIER) { if (v) valgt.delete(c); else { if (andet) valgt.clear(); valgt.add(c); } } // én 10'er er nok, så de vælges enkeltvis
+      else if (S.k) { valgt.clear(); if (!v) [c].concat(ens(c).filter(x => x !== c)).slice(0, S.k).forEach(x => valgt.add(x)); }
       else if (v) valgt.delete(c); else if (andet || !valgt.size) { valgt.clear(); ens(c).forEach(x => valgt.add(x)); } else valgt.add(c);
       lyd.giv(); vis();
     };
     tryk.vis = vis; vis();
   });
 }
-const krav = () => !S.k ? 'Læg hvad du vil' : S.lige && S.k < 3 && S.top < 11 ? `Læg ${saaMange(S.top, S.k)} eller højere` : S.lige && S.k < 3 ? `Læg ${saaMange(S.top, S.k)} eller ${saaMange(12, S.k)}` : `Slå ${saaMange(S.top, S.k)}`;
+const krav = () => krav1() + (S.k > 1 && S.top !== 11 && S.hand[0].some(c => rang(c) === RH.TIER) ? ', eller én tier' : '');
+const krav1 = () => !S.k ? 'Læg hvad du vil' : S.lige && S.k < 3 && S.top < 11 ? `Læg ${saaMange(S.top, S.k)} eller højere` : S.lige && S.k < 3 ? `Læg ${saaMange(S.top, S.k)} eller en tier` : `Slå ${saaMange(S.top, S.k)}`;
 async function ryd(ev, id) {
   rydder = true; visGaester(); await vent(ev.ryd === 'pas' ? 500 : 620); if (id !== loeb) return;
   const alle = bordet.flatMap(b => b.kort);
@@ -281,7 +283,7 @@ function regler(tilbage) {
   const li = a => `<ul class="regl">${a.map(x => `<li>${x}</li>`).join('')}</ul>`;
   ark(`<h2>Regler</h2><p>Alle kort deles ud, og det gælder om at komme først af med dem. Kortene går fra lavest til højest:</p><div class="raek">${['3', '4', '5', '6', '7', '8', '9', 'B', 'D', 'K', 'A', '2', '10'].map((x, i) => `<span class="${i === 12 ? 't' : ''}">${x}</span>`).join('')}</div>
 <h3>Sådan lægger I</h3>${li(['Den med klør 3 starter første runde. Derefter starter røvhullet.', 'Læg ét kort eller flere ens. De næste skal lægge lige så mange, og de skal være højere' + (lige ? ' eller have samme værdi.' : '.'), 'Kan eller vil du ikke, melder du pas, og så er du ude, til bordet er ryddet.', 'Når alle andre har meldt pas, ryddes bordet, og den, der lagde sidst, starter forfra.'])}
-<h3>Bordet ryddes</h3>${li(['10’eren er højest, kan lægges på alt og rydder bordet. To 10’ere kan lægges på et par.', 'Fire ens rydder også bordet' + (lige ? ', både når én lægger dem, og når flere samler dem oven på hinanden.' : '.'), 'Den, der rydder, starter forfra.'])}
+<h3>Bordet ryddes</h3>${li(['Én 10’er rydder bordet. Den kan lægges på alt, også på et par eller tre ens.', 'Fire ens rydder også bordet' + (lige ? ', både når én lægger dem, og når flere samler dem oven på hinanden.' : '.'), 'Den, der rydder, starter forfra.'])}
 <h3>${byt ? 'Titler og bytning' : 'Titler'}</h3>${li(['Først færdig er præsident, og nummer to er vicepræsident. Næstsidst er vicerøvhul, og sidst er røvhul. Resten er borgere.'].concat(byt ? ['Røvhullet afleverer sine to bedste kort til præsidenten og får to valgfrie igen.', 'Vicerøvhullet og vicepræsidenten bytter ét kort på samme måde.'] : ['Alle beholder deres egne kort. Røvhullet deler ud og starter næste runde.']))}
 <p style="margin-top:12px">Tryk på bordet for at springe ventetid over.</p><button class="ned" id="a1">Tilbage</button>`, () => { $('a1').onclick = tilbage; }, tilbage);
 }

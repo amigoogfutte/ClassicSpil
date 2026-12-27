@@ -49,11 +49,12 @@ function givRetur(s, p, kort) {
   return b;
 }
 // Hvad må spilleren lægge? Liste af [rang, antal]. Er bordet tomt, må man lægge fra ét til alle af samme slags.
+// Én 10'er er altid nok, også på et par eller tre ens.
 function antalAf(h) { const a = Array(13).fill(0); for (const c of h) a[rang(c)]++; return a; }
 function lovlige(s, p) {
   const a = antalAf(s.hand[p]), ud = [];
   for (let v = 0; v < 13; v++) { if (!a[v]) continue;
-    if (!s.k) for (let i = 1; i <= a[v]; i++) ud.push([v, i]);
+    if (!s.k || v === TIER) for (let i = 1; i <= a[v]; i++) ud.push([v, i]);
     else if (a[v] >= s.k && (v > s.top || (s.lige && v === s.top))) ud.push([v, s.k]); }
   return ud;
 }
@@ -106,11 +107,12 @@ function regel(m, r) {
     return b * 8 + (b === TIER ? 1 : h[b]);
   }
   const k = m.k; let b = -1, bs = 1e9;
-  for (let v = m.lige ? m.top : m.top + 1; v < 13; v++) { if (h[v] < k) continue; if (tot === k) return v * 8 + k;
-    let u = v + (h[v] - k) * 2.6; if (v === TOER) u += 2.5; if (v === TIER) u += 2; if (v === m.top && m.ens + k === 4) u -= 8; if (u < bs) { bs = u; b = v; } }
+  if (h[TIER] && tot === h[TIER]) return TIER * 8 + tot;
+  for (let v = m.lige ? m.top : m.top + 1; v < 13; v++) { if (h[v] < (v === TIER ? 1 : k)) continue; if (tot === k && h[v] === k) return v * 8 + k;
+    let u = v === TIER ? 14 : v + (h[v] - k) * 2.6; if (v === TOER) u += 2.5; if (v === m.top && m.ens + k === 4) u -= 8; if (u < bs) { bs = u; b = v; } }
   if (b < 0) return -1;
   const graense = 9.5 + r() * 5 + (fjende < 4 ? 5 : 0) + (tot < 6 ? 3 : 0);
-  return bs < graense ? b * 8 + k : -1;
+  return bs < graense ? b * 8 + (b === TIER ? 1 : k) : -1;
 }
 function spilUd(m, r, p) { // spil færdig, og sig hvilken plads p fik
   for (let i = 0; i < 400; i++) {
