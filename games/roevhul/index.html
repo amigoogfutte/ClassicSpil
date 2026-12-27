@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="da"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#2a0d13">
+<title>Røvhul</title>
+<script src="../../luk.js"></script>
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../../icons/icon-180.png">
+<style>
+@font-face{font-family:Skilt;src:url(skrift-skilt.woff2) format('woff2')}
+@font-face{font-family:Bord;src:url(skrift.woff2) format('woff2');font-weight:600}
+@font-face{font-family:Bord;src:url(skrift-fed.woff2) format('woff2');font-weight:700}
+:root{--stue:#2a0d13;--stue2:#4a1a22;--creme:#fbf1dc;--blaek:#24150f;--roed:#b3202a;--senn:#f0ae2b;--senn2:#9c6408;--tavle:#1c2b27;--tavle2:#2c403a;--kridt:#f3efe2;--kort:#fdfaf2;--cw:64px;--ch:92px;--aw:64px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--stue);color:var(--creme);font:600 17px/1.3 Bord,system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+:focus-visible{outline:3px solid var(--senn);outline-offset:2px}
+#top{position:fixed;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top) + 4px) 8px 4px;display:flex;align-items:center;gap:6px;z-index:300}
+#home{width:42px;height:44px;flex:none}
+#navn{flex:1;min-width:0;line-height:1.1;padding-left:4px}
+#navn b{display:block;font:400 23px/1.05 Skilt,Georgia,serif;white-space:nowrap}
+#navn span{display:block;font-size:14px;color:#dcb9a4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#top button{background:var(--stue2);border-radius:12px;min-height:44px;min-width:44px;padding:0 13px;flex:none;display:flex;align-items:center;justify-content:center}
+#top svg{width:22px;height:22px;display:block}
+#scene{position:fixed;left:0;right:0;bottom:0;overflow:hidden}
+#bord{position:absolute;inset:0;width:100%;height:100%;display:block}
+/* kort */
+.k{position:absolute;left:0;top:0;width:var(--cw);height:var(--ch);margin:calc(var(--ch)/-2) 0 0 calc(var(--cw)/-2);border-radius:calc(var(--cw)*.1);background:var(--kort);box-shadow:0 0 0 .6px rgba(50,20,10,.5),0 2px 5px rgba(30,8,4,.4);transition:transform .28s cubic-bezier(.2,.75,.3,1),opacity .25s,filter .15s;will-change:transform;color:var(--blaek)}
+.k.r{color:var(--roed)}
+.k svg{width:100%;height:100%;display:block;pointer-events:none}
+.k.min{cursor:pointer}
+.k.daempet{filter:brightness(.55) saturate(.75)}
+.k.gammel{filter:brightness(.82)}
+.k.valgt{box-shadow:0 0 0 3px var(--senn),0 9px 16px rgba(30,8,4,.5)}
+.k.ny{box-shadow:0 0 0 3px #6fc0a0,0 3px 8px rgba(30,8,4,.45)}
+.k.straks{transition:none}
+.k.fej{transition:transform .46s cubic-bezier(.35,.1,.75,.6),opacity .16s linear .32s}
+.k.bag{box-shadow:0 1px 3px rgba(30,8,4,.45)}
+@keyframes nej{25%{margin-left:calc(var(--cw)/-2 - 6px)}75%{margin-left:calc(var(--cw)/-2 + 6px)}}
+.k.nej{animation:nej .14s 2}
+#klud{position:absolute;left:0;top:0;width:110px;height:242px;margin:-121px 0 0 -55px;z-index:180;pointer-events:none;filter:drop-shadow(0 6px 8px rgba(30,8,4,.5));display:none}
+#klud svg{width:100%;height:100%;display:block}
+/* stamgæster */
+.g{position:absolute;left:0;top:0;width:var(--aw);margin-left:calc(var(--aw)/-2);text-align:center;pointer-events:none;transition:opacity .3s}
+.g .ps{width:100%;height:calc(var(--aw)*1.284);display:block;overflow:visible;filter:drop-shadow(0 2px 3px rgba(30,8,4,.35))}
+.g .pl{position:relative;display:inline-block;margin:-7px -14px 0;max-width:calc(var(--aw) + 24px);background:var(--creme);color:var(--blaek);border-radius:7px;padding:0 8px;font-weight:700;font-size:14px;line-height:21px;height:21px;white-space:nowrap;box-shadow:0 1px 4px rgba(30,8,4,.5)}
+.g.tur .pl{background:var(--senn)}
+@keyframes nik{50%{transform:translateY(-4px)}}
+.g.tur .ps{animation:nik .8s ease-in-out infinite}
+.g.meldt .ps{opacity:.5}
+.g .an{position:absolute;right:-7px;top:44%;width:24px;height:32px;border-radius:4px;background:#8d2430;box-shadow:0 0 0 2px var(--creme),0 2px 4px 1px rgba(30,8,4,.45);color:#fff;font:700 18px/32px Bord,sans-serif;transform:rotate(7deg)}
+.g.hoejre .an{right:auto;left:-7px;transform:rotate(-7deg)}
+.g .an.faa{background:var(--senn);color:var(--blaek)}
+.g .bo{position:absolute;left:50%;top:10%;transform:translate(-50%,0) rotate(-3deg);background:#fff;color:var(--blaek);border-radius:12px;padding:0 10px;font-weight:700;font-size:16px;line-height:26px;box-shadow:0 2px 6px rgba(30,8,4,.45);display:none}
+.g .bo::after{content:"";position:absolute;left:calc(50% - 5px);bottom:-7px;border:5px solid transparent;border-top-color:#fff;border-bottom:0;border-top-width:8px}
+.g.meldt .bo{display:block}
+.g .ti{position:absolute;left:50%;top:calc(var(--aw)*1.284 - 25px);transform:translateX(-50%);background:var(--roed);color:#fff;border-radius:5px;padding:0 6px;font-weight:700;font-size:13px;line-height:19px;white-space:nowrap;box-shadow:0 2px 5px rgba(30,8,4,.45)}
+.g.kantv .ti{left:-4px;transform:none}.g.kanth .ti{left:auto;right:-4px;transform:none}
+.g.mig .an{display:none}
+.g.mig{z-index:5}
+/* panel */
+#status{position:absolute;font-size:17px;line-height:22px;height:44px;display:flex;align-items:center;overflow:hidden}
+#status.min{color:var(--senn)}
+#knap{position:absolute;display:flex;gap:8px;height:50px}
+#knap button{border-radius:12px;font-weight:700;font-size:18px;height:50px;padding:0 6px;white-space:nowrap;touch-action:manipulation}
+#bpas{flex:0 0 88px;background:var(--stue2);box-shadow:inset 0 0 0 2px #8d4650}
+#blaeg{flex:1;min-width:0;background:var(--senn);color:var(--blaek);box-shadow:0 4px 0 var(--senn2)}
+#blaeg:active{transform:translateY(3px);box-shadow:0 1px 0 var(--senn2)}
+#blaeg:disabled{background:#5d2a30;color:#e6c6b4;box-shadow:none;transform:none;cursor:default}
+#raab{position:absolute;left:0;right:0;text-align:center;z-index:200;pointer-events:none;font:400 40px/1 Skilt,Georgia,serif;color:var(--creme);-webkit-text-stroke:8px var(--stue);paint-order:stroke fill;display:none}
+#raab.paa{display:block;animation:raab 1.25s ease-out forwards}
+@keyframes raab{0%{opacity:0;transform:scale(.6)}14%{opacity:1;transform:scale(1.08)}24%{transform:scale(1)}80%{opacity:1}100%{opacity:0}}
+/* tavlen */
+#ark{position:fixed;inset:0;z-index:400;display:none;align-items:flex-end;justify-content:center;background:rgba(24,6,8,.55)}
+#ark.on{display:flex}
+#arkb{width:100%;max-width:540px;max-height:calc(100% - env(safe-area-inset-top) - 56px);overflow:auto;-webkit-overflow-scrolling:touch;background:var(--tavle);color:var(--kridt);border:10px solid #7a4325;border-bottom:0;border-radius:12px 12px 0 0;padding:18px 16px calc(env(safe-area-inset-bottom) + 16px);box-shadow:inset 0 0 0 2px rgba(0,0,0,.3),inset 0 0 60px rgba(255,255,255,.05);touch-action:pan-y}
+@media(min-width:700px){#ark{align-items:center}#arkb{border-radius:12px;border-bottom:10px solid #7a4325;padding-bottom:18px}}
+#arkb h1{font:400 46px/1 Skilt,Georgia,serif;margin:0 0 8px;color:var(--senn)}
+#arkb h2{font:400 32px/1.08 Skilt,Georgia,serif;margin:0 0 8px}
+#arkb h3{font:400 21px/1.2 Skilt,Georgia,serif;margin:18px 0 4px;color:var(--senn)}
+#arkb p{margin:0 0 12px;font-size:18px;line-height:1.4}
+#arkb .lab{font-size:17px;margin:14px 0 6px}
+#arkb .not{font-size:15px;color:#b9c9c1;margin:7px 2px 0;line-height:1.35}
+.seg{display:flex;gap:4px;background:var(--tavle2);border-radius:12px;padding:4px}
+.seg button{flex:1;min-height:46px;background:none;border-radius:9px;font-size:17px;padding:0 4px;color:var(--kridt)}
+.seg button.on{background:var(--kridt);color:var(--blaek);font-weight:700}
+.go,.ned{display:block;width:100%;min-height:54px;border-radius:13px;font-size:20px;font-weight:700;margin-top:14px}
+.go{background:var(--senn);color:var(--blaek);box-shadow:0 4px 0 var(--senn2)}.go:active{transform:translateY(3px);box-shadow:0 1px 0 var(--senn2)}
+.ned{background:var(--tavle2);color:var(--kridt);font-weight:600;font-size:18px;margin-top:14px}
+.liste{list-style:none;margin:10px 0 2px;padding:0}
+.liste li{display:grid;grid-template-columns:46px 1fr 44px 44px;align-items:center;gap:8px;border-top:1px solid rgba(243,239,226,.18);min-height:62px}
+.liste li.hoved{min-height:0;border:0;font-size:14px;line-height:1.15;color:#b9c9c1;padding-bottom:6px;align-items:end}
+.liste .ps{width:42px;height:54px;display:block;overflow:visible;margin:4px 0}
+.liste .nv{line-height:1.2;min-width:0;font-size:18px;font-weight:700}
+.liste .nv small{display:block;font-size:15px;font-weight:600;color:#b9c9c1}
+.liste li.mig .nv{color:var(--senn)}
+.liste .ta{text-align:center;font:700 23px/1 Bord,sans-serif}
+.liste .hat{width:38px;height:32px;display:block;margin:0 auto;overflow:visible}
+.liste .hoved .hat{filter:drop-shadow(0 0 .8px #f3efe2) drop-shadow(0 0 .8px #f3efe2)}
+.liste .nul{opacity:.4}
+.regl{margin:0;padding:0;list-style:none}.regl li{padding:9px 0;border-top:1px solid rgba(243,239,226,.18);font-size:17px;line-height:1.4}
+.raek{display:flex;gap:3px;margin:8px 0 12px}
+.raek span{flex:1;min-width:0;text-align:center;background:var(--kort);color:var(--blaek);border-radius:4px;font:700 17px/32px Bord,sans-serif}
+.raek span.t{background:var(--senn)}
+@media(max-width:350px){#top button{padding:0 8px;font-size:15px}#navn b{font-size:17px!important}}
+@media(max-width:390px){#top button{padding:0 10px}#navn b{font-size:21px}#knap button{font-size:17px}}
+@media (prefers-reduced-motion:reduce){.k,.k.fej{transition-duration:.01s}.g.tur .ps{animation:none}}
+</style></head><body>
+<div id="top"><a id="home" href="../../" aria-label="Tilbage til Spil"></a><div id="navn"><b>Røvhul</b><span></span></div>
+<button id="btav">Tavle</button><button id="blyd" aria-label="Lyd"></button><button id="bmen">Menu</button></div>
+<div id="scene"><canvas id="bord"></canvas><div id="lag"></div><div id="klud"></div><div id="raab" aria-hidden="true"></div>
+<div id="status" aria-live="polite"></div><div id="knap"><button id="bpas">Pas</button><button id="blaeg">Vælg kort</button></div></div>
+<div id="ark" role="dialog" aria-modal="true"><div id="arkb"></div></div>
+<div id="sb" style="position:fixed;visibility:hidden;height:env(safe-area-inset-bottom);width:1px;bottom:0"></div>
+<script src="regler.js"></script>
+<script src="kort.js"></script>
+<script src="spil.js"></script>
+</body></html>

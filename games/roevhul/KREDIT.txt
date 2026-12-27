@@ -1,0 +1,11 @@
+Røvhul
+======
+Kort, bagsider, stamgæster og hatte er tegnet til spillet, og alle lyde laves i spillet.
+
+skrift-skilt.woff2
+  Caprasimo, Copyright 2023 The Caprasimo Project Authors (https://github.com/docrepair-fonts/caprasimo-fonts)
+  Licens: SIL Open Font License 1.1, http://scripts.sil.org/OFL
+
+skrift.woff2 og skrift-fed.woff2
+  Familjen Grotesk, Copyright 2021 The Familjen Grotesk Project Authors (https://github.com/Familjen-Sthlm/Familjen-Grotesk)
+  Licens: SIL Open Font License 1.1, http://scripts.sil.org/OFL
