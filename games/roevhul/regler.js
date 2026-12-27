@@ -12,10 +12,10 @@ function bland(a, r) { for (let i = a.length - 1; i > 0; i--) { const j = r() * 
 const FARVEORDEN = [3, 2, 0, 1];
 const sorter = h => h.sort((a, b) => rang(a) - rang(b) || FARVEORDEN.indexOf(a / 13 | 0) - FARVEORDEN.indexOf(b / 13 | 0));
 
-// lige: må man lægge samme værdi oven på hinanden?
+// lige: må man lægge samme værdi oven på hinanden?  byt: afleverer røvhullerne kort mellem runderne?
 function nytSpil(n, opt) {
   opt = opt || {};
-  return { n, lige: opt.lige !== false, runde: -1, hist: [], plads: null, hand: [], bord: [], fase: 'pause' };
+  return { n, lige: opt.lige !== false, byt: !!opt.byt, runde: -1, hist: [], plads: null, hand: [], bord: [], fase: 'pause' };
 }
 function rydBord(s) { s.bord = []; s.k = 0; s.top = -1; s.ens = 0; s.pas = Array(s.n).fill(false); }
 // plads[i] er den spiller, der blev nummer i i sidste runde.
@@ -26,7 +26,7 @@ function giv(s, r) {
   s.hand = Array.from({ length: n }, () => []); k.forEach((c, i) => s.hand[orden[i % n]].push(c)); s.hand.forEach(sorter);
   s.lagt = []; s.ude = []; s.sidst = -1; s.bytte = null; s.kendt = Array.from({ length: n }, () => []); rydBord(s);
   if (!s.plads) { s.fase = 'spil'; s.tur = s.hand.findIndex(h => h.includes(START)); }
-  else { s.fase = 'byt'; s.tur = s.plads[n - 1]; }
+  else { s.fase = s.byt ? 'byt' : 'spil'; s.tur = s.plads[n - 1]; }
   return s;
 }
 function flyt(s, fra, til, kort) {

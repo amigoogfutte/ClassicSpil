@@ -6,7 +6,7 @@ const NAVNE = ['Preben', 'Jytte', 'Kaj', 'Bodil', 'Bjarne', 'Lis'];
 const VN = [['treer', 'treere'], ['firer', 'firere'], ['femmer', 'femmere'], ['sekser', 'seksere'], ['syver', 'syvere'], ['otter', 'ottere'], ['nier', 'niere'], ['knægt', 'knægte'], ['dame', 'damer'], ['konge', 'konger'], ['es', 'esser'], ['toer', 'toere'], ['tier', 'tiere']];
 const TAL = ['', 'en', 'to', 'tre', 'fire'], saaMange = (v, k) => k === 1 ? (v === 10 ? 'et ' : 'en ') + VN[v][0] : TAL[k] + ' ' + VN[v][1];
 const LS = { get(k, d) { try { const v = localStorage.getItem('roevhul.' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('roevhul.' + k, JSON.stringify(v)); } catch (e) {} } };
-const VALG = Object.assign({ mod: 4, niv: 1, lige: 1, lyd: true }, LS.get('valg', {}));
+const VALG = Object.assign({ mod: 4, niv: 1, lige: 1, byt: 0, lyd: true }, LS.get('valg', {}));
 const stat = LS.get('stat', { runder: 0, p: 0, r: 0 });
 function mitNavn() { try { const a = JSON.parse(localStorage.getItem('spil.aktiv') || 'null'), l = JSON.parse(localStorage.getItem('spil.spillere') || '[]'), p = l.find(x => x.id === a); if (p) return p.navn; } catch (e) {} return 'Dig'; }
 let S = null, navne = [], loeb = 0, G = null, bordet = [], els = new Map(), gaest = [], venter = null, hurtig = false;
@@ -254,13 +254,14 @@ function iTraek(i) { let n = 0; for (let j = S.hist.length - 1; j >= 0 && S.hist
 function rundeSlut(ny) {
   gem(); const P = S.plads, n = S.n, t = titel(n, P.indexOf(0)); if (ny) { stat.runder++; if (t === 'p') stat.p++; if (t === 'r') stat.r++; LS.set('stat', stat); }
   const du = jeg(0), er = du ? 'Du er' : navne[0] + ' er', dig = du ? 'du' : navne[0], x = iTraek(0), y = iTraek(-1);
-  const naeste = { p: `${x > 1 ? `${x} runder i træk! ` : ''}I næste runde får ${dig} de to bedste kort fra ${navne[P[n - 1]]}.`, vp: `I næste runde får ${dig} det bedste kort fra ${navne[P[n - 2]]}.`, b: `${du ? 'Du' : navne[0]} hverken giver eller får kort i næste runde. ${navne[P[0]]} er præsident.`, vr: `I næste runde skal ${dig} aflevere sit bedste kort til ${navne[P[1]]}.`.replace('sit', du ? 'dit' : 'sit'), r: `${y > 1 ? `${y} runder i træk. ` : ''}I næste runde skal ${dig} dele ud og aflevere ${du ? 'dine' : 'sine'} to bedste kort til ${navne[P[0]]}.` }[t];
+  const hoved = `${navne[P[0]]} er præsident, og ${navne[P[n - 1]]} er røvhul.`;
+  const naeste = !S.byt ? { p: `${x > 1 ? `${x} runder i træk! ` : ''}${navne[P[n - 1]]} er røvhul og starter næste runde.`, vp: hoved, b: hoved, vr: hoved, r: `${y > 1 ? `${y} runder i træk. ` : ''}${du ? 'Du' : navne[0]} deler ud og starter næste runde.` }[t] : { p: `${x > 1 ? `${x} runder i træk! ` : ''}I næste runde får ${dig} de to bedste kort fra ${navne[P[n - 1]]}.`, vp: `I næste runde får ${dig} det bedste kort fra ${navne[P[n - 2]]}.`, b: `${du ? 'Du' : navne[0]} hverken giver eller får kort i næste runde. ${navne[P[0]]} er præsident.`, vr: `I næste runde skal ${dig} aflevere sit bedste kort til ${navne[P[1]]}.`.replace('sit', du ? 'dit' : 'sit'), r: `${y > 1 ? `${y} runder i træk. ` : ''}I næste runde skal ${dig} dele ud og aflevere ${du ? 'dine' : 'sine'} to bedste kort til ${navne[P[0]]}.` }[t];
   ark(`<h2>${esc(er)} ${TITLER[t].toLowerCase()}</h2><p>${esc(naeste)}</p>${liste()}<button class="go" id="a1">Spil runde ${S.runde + 2}</button>`, () => { $('a1').onclick = () => { audio(); nyRunde(); }; });
 }
 async function nyRunde() { const id = ++loeb; hurtig = false; lukArk(); RH.giv(S); gem(); await givKort(id); if (id === loeb) koer(id); }
-function nytSpil() { audio(); const n = VALG.mod + 1; navne = [mitNavn()].concat(NAVNE.slice(0, n - 1)); S = RH.nytSpil(n, { lige: !!VALG.lige }); nyRunde(); }
+function nytSpil() { audio(); const n = VALG.mod + 1; navne = [mitNavn()].concat(NAVNE.slice(0, n - 1)); S = RH.nytSpil(n, { lige: !!VALG.lige, byt: !!VALG.byt }); nyRunde(); }
 function fortsaet(g) {
-  audio(); S = g.S; navne = g.navne; navne[0] = mitNavn(); VALG.niv = g.niv; const id = ++loeb; hurtig = false; rydder = false; lukArk(); lavGaester(); bordet = S.bord.slice(); valgt.clear(); nye.clear(); maal(); tegnBord(); top(); knapper(null); visAlt();
+  audio(); S = g.S; S.lige = !!VALG.lige; S.byt = !!VALG.byt; if (S.fase === 'byt' && !S.bytte && !S.byt) S.fase = 'spil'; navne = g.navne; navne[0] = mitNavn(); VALG.niv = g.niv; const id = ++loeb; hurtig = false; rydder = false; lukArk(); lavGaester(); bordet = S.bord.slice(); valgt.clear(); nye.clear(); maal(); tegnBord(); top(); knapper(null); visAlt();
   if (S.fase === 'slut') rundeSlut(false); else { koer(id); if (S.fase === 'spil' && !S.hand[0].length) knapSpring(); }
 }
 function stop() { loeb++; tryk = null; hurtig = false; rydder = false; valgt.clear(); nye.clear(); knapper(null); $('raab').classList.remove('paa'); }
@@ -268,20 +269,20 @@ function menu() {
   const g = LS.get('spil', null), har = g && g.S && g.S.n; stop(); S = null; $('lag').innerHTML = ''; els = new Map(); gaest = []; bordet = []; status(''); maal(); tegnBord(); top();
   const seg = (k, l) => `<div class="seg" data-k="${k}">${l.map(([v, t]) => `<button data-v="${v}" class="${VALG[k] === v ? 'on' : ''}" aria-pressed="${VALG[k] === v}">${t}</button>`).join('')}</div>`;
   const ligeT = () => VALG.lige ? 'En syver må lægges på en syver. Så kan I sammen samle fire ens.' : 'Du skal altid lægge højere end det, der ligger.';
-  ark(`<h1>Røvhul</h1><p>Kom først af med kortene. Den sidste får spanden på hovedet og afleverer sine bedste kort til præsidenten.</p>${har ? `<button class="go" id="a0">Fortsæt, runde ${g.S.runde + (g.S.fase === 'slut' ? 2 : 1)}</button>` : ''}
-<div class="lab">Modspillere</div>${seg('mod', [3, 4, 5, 6].map(x => [x, x]))}<div class="lab">Computeren spiller</div>${seg('niv', [[0, 'Let'], [1, 'Mellem'], [2, 'Svært']])}<div class="lab">Samme værdi oven på</div>${seg('lige', [[1, 'Må man godt'], [0, 'Må man ikke']])}<div class="not" id="udk">${ligeT()}</div>
+  ark(`<h1>Røvhul</h1><p>Kom først af med kortene. Den første bliver præsident, og den sidste får spanden på hovedet.</p>${har ? `<button class="go" id="a0">Fortsæt, runde ${g.S.runde + (g.S.fase === 'slut' ? 2 : 1)}</button>` : ''}
+<div class="lab">Modspillere</div>${seg('mod', [3, 4, 5, 6].map(x => [x, x]))}<div class="lab">Computeren spiller</div>${seg('niv', [[0, 'Let'], [1, 'Mellem'], [2, 'Svært']])}<div class="lab">Samme værdi oven på</div>${seg('lige', [[1, 'Må man godt'], [0, 'Må man ikke']])}<div class="not" id="udk">${ligeT()}</div><div class="lab">Røvhullet afleverer kort</div>${seg('byt', [[0, 'Nej'], [1, 'Ja, de to bedste']])}
 <button class="${har ? 'ned' : 'go'}" id="a1">${har ? 'Start et nyt spil' : 'Start spillet'}</button><button class="ned" id="a2">Regler</button>${stat.runder ? `<p style="margin:14px 0 0;font-size:16px;color:#b9c9c1">Du har spillet ${stat.runder} ${stat.runder === 1 ? 'runde' : 'runder'}: ${stat.p} som præsident og ${stat.r} som røvhul.</p>` : ''}`, () => {
     if ($('a0')) $('a0').onclick = () => fortsaet(g); $('a1').onclick = nytSpil; $('a2').onclick = () => regler(menu);
     document.querySelectorAll('.seg').forEach(s => s.onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; VALG[s.dataset.k] = +b.dataset.v; LS.set('valg', VALG); $('udk').textContent = ligeT(); s.querySelectorAll('button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); if (s.dataset.k === 'mod') { maal(); tegnBord(); } });
   });
 }
 function regler(tilbage) {
-  const lige = S ? S.lige : !!VALG.lige;
+  const lige = S ? S.lige : !!VALG.lige, byt = S ? S.byt : !!VALG.byt;
   const li = a => `<ul class="regl">${a.map(x => `<li>${x}</li>`).join('')}</ul>`;
   ark(`<h2>Regler</h2><p>Alle kort deles ud, og det gælder om at komme først af med dem. Kortene går fra lavest til højest:</p><div class="raek">${['3', '4', '5', '6', '7', '8', '9', 'B', 'D', 'K', 'A', '2', '10'].map((x, i) => `<span class="${i === 12 ? 't' : ''}">${x}</span>`).join('')}</div>
 <h3>Sådan lægger I</h3>${li(['Den med klør 3 starter første runde. Derefter starter røvhullet.', 'Læg ét kort eller flere ens. De næste skal lægge lige så mange, og de skal være højere' + (lige ? ' eller have samme værdi.' : '.'), 'Kan eller vil du ikke, melder du pas, og så er du ude, til bordet er ryddet.', 'Når alle andre har meldt pas, ryddes bordet, og den, der lagde sidst, starter forfra.'])}
 <h3>Bordet ryddes</h3>${li(['10’eren er højest, kan lægges på alt og rydder bordet. To 10’ere kan lægges på et par.', 'Fire ens rydder også bordet' + (lige ? ', både når én lægger dem, og når flere samler dem oven på hinanden.' : '.'), 'Den, der rydder, starter forfra.'])}
-<h3>Titler og bytning</h3>${li(['Først færdig er præsident, og nummer to er vicepræsident. Næstsidst er vicerøvhul, og sidst er røvhul. Resten er borgere.', 'Røvhullet afleverer sine to bedste kort til præsidenten og får to valgfrie igen.', 'Vicerøvhullet og vicepræsidenten bytter ét kort på samme måde.'])}
+<h3>${byt ? 'Titler og bytning' : 'Titler'}</h3>${li(['Først færdig er præsident, og nummer to er vicepræsident. Næstsidst er vicerøvhul, og sidst er røvhul. Resten er borgere.'].concat(byt ? ['Røvhullet afleverer sine to bedste kort til præsidenten og får to valgfrie igen.', 'Vicerøvhullet og vicepræsidenten bytter ét kort på samme måde.'] : ['Alle beholder deres egne kort. Røvhullet deler ud og starter næste runde.']))}
 <p style="margin-top:12px">Tryk på bordet for at springe ventetid over.</p><button class="ned" id="a1">Tilbage</button>`, () => { $('a1').onclick = tilbage; }, tilbage);
 }
 
