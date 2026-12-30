@@ -227,15 +227,16 @@
   }
   .controls {
     display: grid;
-    grid-template-columns: 1.2fr 1fr 1fr;
+    grid-template-columns: 1.15fr 1fr .85fr 1.05fr;
     gap: 8px;
   }
   .controls button {
     border: 0;
     font: inherit;
-    font-size: 16.5px;
+    font-size: 15.5px;
     font-weight: 700;
-    padding: 13px 6px;
+    padding: 13px 2px;
+    white-space: nowrap;
     border-radius: 14px;
     cursor: pointer;
     min-height: 50px;
@@ -280,6 +281,21 @@
     color: var(--text);
   }
   dialog .actions button.primary { background: var(--accent); color: var(--accent-text); }
+  #rules-dialog {
+    width: min(92vw, 440px);
+    max-height: 90dvh;
+    overflow-y: auto;
+    text-align: left;
+    padding: 20px 22px 18px;
+  }
+  #rules-dialog:focus { outline: none; }
+  #rules-dialog h2 { margin: 0 0 8px; font-size: 24px; text-align: center; }
+  #rules-dialog h3 { margin: 14px 0 6px; font-size: 17px; }
+  #rules-dialog p { margin: 0 0 10px; color: var(--text); font-size: 15.5px; line-height: 1.5; }
+  #rules-dialog ol, #rules-dialog ul { margin: 0 0 10px; padding-left: 22px; }
+  #rules-dialog li { font-size: 15.5px; line-height: 1.5; margin-bottom: 5px; }
+  #rules-dialog li:last-child { margin-bottom: 0; }
+  #rules-dialog .actions { margin-top: 14px; }
   @media (prefers-reduced-motion: reduce) {
     .cell, .cell .cat, .cell.conflict { animation: none; transition: none; }
   }
@@ -324,11 +340,34 @@
     <button type="button" class="primary" id="new-game">Ny bane</button>
     <button type="button" id="reset">Nulstil</button>
     <button type="button" id="hint">💡 Hint</button>
+    <button type="button" id="rules-btn" aria-haspopup="dialog">📖 Regler</button>
   </div>
 
   <p class="howto">Tryk på et felt: én gang for ✕, to gange for 🐱, tre gange for at rydde.<br>
   Katte må heller ikke røre hinanden diagonalt. En kat, der bryder en regel, koster en fisk.</p>
 </main>
+
+<dialog id="rules-dialog" aria-labelledby="rules-title" tabindex="-1">
+  <h2 id="rules-title">Sådan spiller du</h2>
+  <p>Målet er at sætte alle kattene på brættet: 6 katte på 6×6, 7 på 7×7 og 8 på 8×8.</p>
+  <ol>
+    <li>Der skal være præcis én kat på hver farve.</li>
+    <li>Der skal være præcis én kat i hver række og hver kolonne.</li>
+    <li>Katte må ikke røre hinanden – heller ikke diagonalt. To katte må altså aldrig stå på nabofelter.</li>
+  </ol>
+  <h3>Sådan trykker du</h3>
+  <ul>
+    <li>Ét tryk sætter et ✕ – her kan der ikke sidde en kat.</li>
+    <li>To tryk sætter en kat 🐱</li>
+    <li>Tre tryk rydder feltet igen.</li>
+  </ul>
+  <p>Når du sætter en kat, markerer spillet selv de spærrede felter med lyse ✕.</p>
+  <p>Du har tre fisk 🐟 Prøver du at sætte en kat, der bryder en regel, bliver den afvist og koster en fisk. Mister du alle tre fisk, er banen tabt – så kan du prøve samme bane igen eller få en ny.</p>
+  <p>💡 <b>Hint</b> sætter en kat et rigtigt sted. Du vinder, når alle katte sidder rigtigt. 🎉</p>
+  <div class="actions">
+    <button type="button" class="primary" id="rules-close">Forstået</button>
+  </div>
+</dialog>
 
 <dialog id="end-dialog">
   <div class="big" id="end-emoji">🎉</div>
@@ -511,14 +550,15 @@
   function elapsed() {
     return elapsedBefore + (timerId ? (performance.now() - startTime) / 1000 : 0);
   }
+  function tickTimer() {
+    timerEl.textContent = fmtTime(elapsed());
+  }
   function startTimer() {
     stopTimer();
     elapsedBefore = 0;
     startTime = performance.now();
     timerEl.textContent = '0:00';
-    timerId = setInterval(function () {
-      timerEl.textContent = fmtTime(elapsed());
-    }, 250);
+    timerId = setInterval(tickTimer, 250);
   }
   function stopTimer() {
     if (timerId) {
@@ -527,6 +567,19 @@
       timerId = null;
       timerEl.textContent = fmtTime(elapsedBefore);
     }
+  }
+  // Pause while the rules dialog is open, then pick up where we left off.
+  var timerPausedForRules = false;
+  function pauseTimerForRules() {
+    timerPausedForRules = !!timerId && !over;
+    if (timerPausedForRules) stopTimer();
+  }
+  function resumeTimerAfterRules() {
+    if (!timerPausedForRules) return;
+    timerPausedForRules = false;
+    if (over || !puzzle || timerId) return;
+    startTime = performance.now();
+    timerId = setInterval(tickTimer, 250);
   }
   function showBest() {
     var best = parseFloat(storeGet('kattedoku-best-' + size));
@@ -807,6 +860,35 @@
     if (puzzle) resetBoard();
   });
   document.getElementById('hint').addEventListener('click', hint);
+
+  /* ---------- rules dialog ---------- */
+  var rulesDialog = document.getElementById('rules-dialog');
+  document.getElementById('rules-btn').addEventListener('click', function () {
+    pauseTimerForRules();
+    if (typeof rulesDialog.showModal === 'function') {
+      if (!rulesDialog.open) rulesDialog.showModal();
+    } else {
+      rulesDialog.setAttribute('open', '');
+    }
+    // Start at the top: don't let focus on "Forstået" scroll the title away.
+    rulesDialog.scrollTop = 0;
+    try { rulesDialog.focus({ preventScroll: true }); } catch (e) { rulesDialog.focus(); }
+    rulesDialog.scrollTop = 0;
+  });
+  document.getElementById('rules-close').addEventListener('click', function () {
+    rulesDialog.close();
+    resumeTimerAfterRules();
+  });
+  // Tap outside the dialog box closes it too.
+  rulesDialog.addEventListener('click', function (e) {
+    var rect = rulesDialog.getBoundingClientRect();
+    if (e.clientX < rect.left || e.clientX > rect.right ||
+        e.clientY < rect.top || e.clientY > rect.bottom) {
+      rulesDialog.close();
+      resumeTimerAfterRules();
+    }
+  });
+  rulesDialog.addEventListener('close', resumeTimerAfterRules);
 
   markDifficulty();
   showBest();
