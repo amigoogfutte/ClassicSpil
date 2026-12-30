@@ -180,5 +180,12 @@
     "tekst": "Kom først af med kortene og bliv præsident. Sidste mand får spanden på hovedet. 10'eren og fire ens rydder bordet. 3-6 modspillere.",
     "farve": "#7a2230",
     "tilføjet": "2026-12-27"
+  },
+  {
+    "id": "kattedoku",
+    "navn": "Kattedoku",
+    "tekst": "Sæt én kat på hver farve, i hver række og i hver kolonne – men kattene må ikke røre hinanden. Pas på dine tre fisk. 6×6, 7×7 eller 8×8.",
+    "farve": "#d6336c",
+    "tilføjet": "2026-12-30"
   }
 ]

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Kattedoku">
+<rect width="512" height="512" fill="#fff4ec"/>
+<rect x="28.0" y="28.0" width="69.3" height="69.3" rx="16" fill="#ef5da8"/><rect x="105.3" y="28.0" width="69.3" height="69.3" rx="16" fill="#ef5da8"/><rect x="182.7" y="28.0" width="69.3" height="69.3" rx="16" fill="#ef5da8"/><rect x="260.0" y="28.0" width="69.3" height="69.3" rx="16" fill="#c77dff"/><rect x="337.3" y="28.0" width="69.3" height="69.3" rx="16" fill="#c77dff"/><rect x="414.7" y="28.0" width="69.3" height="69.3" rx="16" fill="#c77dff"/><rect x="28.0" y="105.3" width="69.3" height="69.3" rx="16" fill="#ef5da8"/><rect x="105.3" y="105.3" width="69.3" height="69.3" rx="16" fill="#ef5da8"/><rect x="182.7" y="105.3" width="69.3" height="69.3" rx="16" fill="#38b6e3"/><rect x="260.0" y="105.3" width="69.3" height="69.3" rx="16" fill="#c77dff"/><rect x="337.3" y="105.3" width="69.3" height="69.3" rx="16" fill="#c77dff"/><rect x="414.7" y="105.3" width="69.3" height="69.3" rx="16" fill="#2ec4b6"/><rect x="28.0" y="182.7" width="69.3" height="69.3" rx="16" fill="#38b6e3"/><rect x="105.3" y="182.7" width="69.3" height="69.3" rx="16" fill="#38b6e3"/><rect x="182.7" y="182.7" width="69.3" height="69.3" rx="16" fill="#38b6e3"/><rect x="260.0" y="182.7" width="69.3" height="69.3" rx="16" fill="#c77dff"/><rect x="337.3" y="182.7" width="69.3" height="69.3" rx="16" fill="#2ec4b6"/><rect x="414.7" y="182.7" width="69.3" height="69.3" rx="16" fill="#2ec4b6"/><rect x="28.0" y="260.0" width="69.3" height="69.3" rx="16" fill="#38b6e3"/><rect x="105.3" y="260.0" width="69.3" height="69.3" rx="16" fill="#f4c20d"/><rect x="182.7" y="260.0" width="69.3" height="69.3" rx="16" fill="#f4c20d"/><rect x="260.0" y="260.0" width="69.3" height="69.3" rx="16" fill="#ff8c42"/><rect x="337.3" y="260.0" width="69.3" height="69.3" rx="16" fill="#2ec4b6"/><rect x="414.7" y="260.0" width="69.3" height="69.3" rx="16" fill="#2ec4b6"/><rect x="28.0" y="337.3" width="69.3" height="69.3" rx="16" fill="#f4c20d"/><rect x="105.3" y="337.3" width="69.3" height="69.3" rx="16" fill="#f4c20d"/><rect x="182.7" y="337.3" width="69.3" height="69.3" rx="16" fill="#f4c20d"/><rect x="260.0" y="337.3" width="69.3" height="69.3" rx="16" fill="#ff8c42"/><rect x="337.3" y="337.3" width="69.3" height="69.3" rx="16" fill="#ff8c42"/><rect x="414.7" y="337.3" width="69.3" height="69.3" rx="16" fill="#2ec4b6"/><rect x="28.0" y="414.7" width="69.3" height="69.3" rx="16" fill="#f4c20d"/><rect x="105.3" y="414.7" width="69.3" height="69.3" rx="16" fill="#f4c20d"/><rect x="182.7" y="414.7" width="69.3" height="69.3" rx="16" fill="#ff8c42"/><rect x="260.0" y="414.7" width="69.3" height="69.3" rx="16" fill="#ff8c42"/><rect x="337.3" y="414.7" width="69.3" height="69.3" rx="16" fill="#ff8c42"/><rect x="414.7" y="414.7" width="69.3" height="69.3" rx="16" fill="#ff8c42"/>
+<polygon points="151,217 168,117 231,180" fill="#2d2a30"/>
+<polygon points="361,217 344,117 281,180" fill="#2d2a30"/>
+<polygon points="168,200 176,144 214,184" fill="#ffaabe"/>
+<polygon points="344,200 336,144 298,184" fill="#ffaabe"/>
+<ellipse cx="256" cy="272" rx="118" ry="105" fill="#2d2a30"/>
+<ellipse cx="256" cy="320" rx="72" ry="53" fill="#ffffff"/>
+<ellipse cx="256" cy="232" rx="30" ry="65" fill="#ffffff"/>
+<ellipse cx="204" cy="250" rx="17" ry="20" fill="#ffffff"/>
+<ellipse cx="308" cy="250" rx="17" ry="20" fill="#ffffff"/>
+<ellipse cx="204" cy="251" rx="8" ry="13" fill="#1e1e23"/>
+<ellipse cx="308" cy="251" rx="8" ry="13" fill="#1e1e23"/>
+<circle cx="207" cy="246" r="3.5" fill="#ffffff"/>
+<circle cx="311" cy="246" r="3.5" fill="#ffffff"/>
+<polygon points="243,306 269,306 256,322" fill="#f47296"/>
+<path d="M256 322 q0 14 -14 14 M256 322 q0 14 14 14" fill="none" stroke="#5a3c46" stroke-width="5" stroke-linecap="round"/>
+<g stroke="#786e73" stroke-width="4" stroke-linecap="round">
+<path d="M218 300 L144 292"/><path d="M218 316 L144 316"/><path d="M218 332 L144 340"/>
+<path d="M294 300 L368 292"/><path d="M294 316 L368 316"/><path d="M294 332 L368 340"/>
+</g>
+</svg>

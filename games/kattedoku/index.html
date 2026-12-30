@@ -1,0 +1,825 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#faf2ea">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="icon.svg">
+<script src="../../luk.js"></script>
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../../icons/icon-180.png">
+<title>Kattedoku</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  :root {
+    --bg: #faf2ea;
+    --surface: #ffffff;
+    --surface-soft: #f6ece2;
+    --text: #4a2f35;
+    --muted: #8a6d72;
+    --accent: #0e7c66;
+    --accent-text: #ffffff;
+    --danger: #c62828;
+    --shadow: 0 2px 10px rgba(74, 47, 53, .10);
+    --board-gap: 5px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #221a20;
+      --surface: #32262e;
+      --surface-soft: #2b2028;
+      --text: #f5e9ec;
+      --muted: #c4a7ae;
+      --accent: #159a7f;
+      --shadow: 0 2px 10px rgba(0, 0, 0, .35);
+    }
+  }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    min-height: 100dvh;
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+  }
+  main {
+    max-width: 560px;
+    margin: 0 auto;
+    padding: 10px 14px 28px;
+  }
+  /* Top bar: back link left, status pills after it.
+     Right side kept free for the host app's close button. */
+  header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-right: 52px;
+    min-height: 48px;
+  }
+  #home {
+    flex: 0 0 40px;
+    width: 40px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 34px;
+    line-height: 1;
+    color: var(--muted);
+    text-decoration: none;
+    border-radius: 12px;
+  }
+  #home:active { background: var(--surface-soft); }
+  .pill {
+    background: var(--surface);
+    box-shadow: var(--shadow);
+    border-radius: 999px;
+    padding: 7px 16px;
+    font-size: 20px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    white-space: nowrap;
+  }
+  .pill .count { color: var(--accent); }
+  .pill .total { color: var(--muted); font-weight: 500; }
+  #fish { letter-spacing: 2px; font-size: 19px; }
+  #fish .lost { filter: grayscale(1); opacity: .28; }
+  h1 {
+    font-size: 26px;
+    margin: 8px 2px 10px;
+    letter-spacing: .2px;
+  }
+  .rules {
+    display: grid;
+    grid-template-columns: 1fr 1.25fr 1fr;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .rules div {
+    background: var(--surface-soft);
+    border-radius: 12px;
+    padding: 9px 6px;
+    text-align: center;
+    font-size: 14.5px;
+    line-height: 1.3;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #board-wrap { position: relative; container-type: inline-size; }
+  #board {
+    display: grid;
+    gap: var(--board-gap);
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .cell {
+    border: 0;
+    border-radius: 14%;
+    padding: 0;
+    margin: 0;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: inherit;
+    position: relative;
+    min-height: 0;
+    transition: transform .08s ease, filter .15s ease;
+  }
+  .cell:active { transform: scale(.94); }
+  .cell:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; z-index: 1; }
+  .cell .mark {
+    font-size: min(34px, calc(52cqw / var(--n, 6)));
+    line-height: 1;
+    pointer-events: none;
+  }
+  .cell .x-manual { color: rgba(60, 25, 35, .55); font-weight: 700; }
+  .cell .x-auto { color: rgba(60, 25, 35, .28); font-weight: 700; font-size: min(25px, calc(40cqw / var(--n, 6))); }
+  .cell .cat {
+    font-size: min(52px, calc(70cqw / var(--n, 6)));
+    filter: drop-shadow(0 2px 2px rgba(0,0,0,.25));
+    animation: pop .22s ease;
+  }
+  @keyframes pop {
+    0% { transform: scale(.4); }
+    60% { transform: scale(1.18); }
+    100% { transform: scale(1); }
+  }
+  .cell.conflict { animation: shake .4s ease; outline: 3px solid var(--danger); outline-offset: -3px; }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-4px); }
+    40% { transform: translateX(4px); }
+    60% { transform: translateX(-3px); }
+    80% { transform: translateX(3px); }
+  }
+  .cell.hint-flash { outline: 3px solid var(--accent); outline-offset: -3px; }
+  @media (prefers-color-scheme: dark) {
+    .cell { filter: brightness(.88) saturate(.92); }
+    .cell .x-manual { color: rgba(30, 10, 18, .6); }
+    .cell .x-auto { color: rgba(30, 10, 18, .32); }
+  }
+  #generating {
+    position: absolute;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: color-mix(in srgb, var(--bg) 72%, transparent);
+    border-radius: 18px;
+    font-size: 19px;
+    font-weight: 600;
+    z-index: 2;
+  }
+  #generating.show { display: flex; }
+  #message {
+    min-height: 26px;
+    margin: 12px 2px 2px;
+    font-size: 16px;
+    text-align: center;
+  }
+  #message.error { color: var(--danger); font-weight: 600; }
+  .stats {
+    display: flex;
+    justify-content: center;
+    gap: 22px;
+    color: var(--muted);
+    font-size: 15px;
+    margin: 4px 0 14px;
+    flex-wrap: wrap;
+  }
+  .stats b { color: var(--text); font-variant-numeric: tabular-nums; }
+  .difficulty {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 4px;
+    background: var(--surface-soft);
+    border-radius: 14px;
+    padding: 4px;
+    margin-bottom: 10px;
+  }
+  .difficulty button {
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    font-size: 16px;
+    font-weight: 600;
+    padding: 10px 4px;
+    border-radius: 10px;
+    cursor: pointer;
+    min-height: 44px;
+  }
+  .difficulty button.active {
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: var(--shadow);
+  }
+  .controls {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr 1fr;
+    gap: 8px;
+  }
+  .controls button {
+    border: 0;
+    font: inherit;
+    font-size: 16.5px;
+    font-weight: 700;
+    padding: 13px 6px;
+    border-radius: 14px;
+    cursor: pointer;
+    min-height: 50px;
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: var(--shadow);
+  }
+  .controls button:active { transform: scale(.97); }
+  .controls button.primary { background: var(--accent); color: var(--accent-text); }
+  .howto {
+    text-align: center;
+    color: var(--muted);
+    font-size: 14px;
+    margin: 16px 8px 0;
+    line-height: 1.5;
+  }
+  dialog {
+    border: 0;
+    border-radius: 22px;
+    background: var(--surface);
+    color: var(--text);
+    padding: 28px 24px 22px;
+    width: min(88vw, 360px);
+    text-align: center;
+    box-shadow: 0 18px 50px rgba(0,0,0,.3);
+  }
+  dialog::backdrop { background: rgba(30, 15, 20, .45); }
+  dialog .big { font-size: 54px; line-height: 1.1; }
+  dialog h2 { margin: 8px 0 6px; font-size: 25px; }
+  dialog p { margin: 0 0 18px; color: var(--muted); font-size: 16px; line-height: 1.45; }
+  dialog .actions { display: grid; gap: 8px; }
+  dialog .actions button {
+    border: 0;
+    font: inherit;
+    font-size: 17px;
+    font-weight: 700;
+    padding: 13px;
+    border-radius: 14px;
+    cursor: pointer;
+    min-height: 50px;
+    background: var(--surface-soft);
+    color: var(--text);
+  }
+  dialog .actions button.primary { background: var(--accent); color: var(--accent-text); }
+  @media (prefers-reduced-motion: reduce) {
+    .cell, .cell .cat, .cell.conflict { animation: none; transition: none; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <a id="home" href="../../" aria-label="Tilbage til Spil">‹</a>
+    <div class="pill" aria-label="Katte placeret"><span aria-hidden="true">🐱</span><span><span class="count" id="cat-count">0</span><span class="total" id="cat-total">/6</span></span></div>
+    <div class="pill" id="fish" aria-label="Fisk tilbage"></div>
+  </header>
+
+  <h1>Kattedoku</h1>
+
+  <div class="rules">
+    <div>1 kat pr. farve</div>
+    <div>1 kat pr. række &amp; kolonne</div>
+    <div>Katte må ikke røre hinanden</div>
+  </div>
+
+  <div id="board-wrap">
+    <div id="board" role="grid" aria-label="Kattedoku-bræt"></div>
+    <div id="generating">🐾 Laver bane…</div>
+  </div>
+
+  <p id="message" aria-live="polite"></p>
+
+  <div class="stats">
+    <span>⏱ Tid <b id="timer">0:00</b></span>
+    <span>🏆 Bedste <b id="best">–</b></span>
+    <span>💡 Hint <b id="hints-used">0</b></span>
+  </div>
+
+  <div class="difficulty" role="group" aria-label="Sværhedsgrad">
+    <button type="button" data-size="6">Let 6×6</button>
+    <button type="button" data-size="7">Mellem 7×7</button>
+    <button type="button" data-size="8">Svær 8×8</button>
+  </div>
+
+  <div class="controls">
+    <button type="button" class="primary" id="new-game">Ny bane</button>
+    <button type="button" id="reset">Nulstil</button>
+    <button type="button" id="hint">💡 Hint</button>
+  </div>
+
+  <p class="howto">Tryk på et felt: én gang for ✕, to gange for 🐱, tre gange for at rydde.<br>
+  Katte må heller ikke røre hinanden diagonalt. En kat, der bryder en regel, koster en fisk.</p>
+</main>
+
+<dialog id="end-dialog">
+  <div class="big" id="end-emoji">🎉</div>
+  <h2 id="end-title"></h2>
+  <p id="end-text"></p>
+  <div class="actions" id="end-actions"></div>
+</dialog>
+
+<script>
+(function () {
+  'use strict';
+
+  var COLORS = [
+    '#e2549a', /* pink */
+    '#d67fd0', /* lys lilla */
+    '#35b6e8', /* blå */
+    '#2ec4a6', /* turkis */
+    '#f2c230', /* gul */
+    '#7cc24a', /* grøn */
+    '#f28c38', /* orange */
+    '#ef6461'  /* koral */
+  ];
+  var ATTEMPTS = { 6: 300, 7: 900, 8: 2600 };
+
+  /* ---------- storage (best time + difficulty) ---------- */
+  function storeGet(key) {
+    try { return window.localStorage.getItem(key); } catch (e) { return null; }
+  }
+  function storeSet(key, value) {
+    try { window.localStorage.setItem(key, value); } catch (e) { /* ignore */ }
+  }
+
+  /* ---------- puzzle generation ---------- */
+  function shuffle(a) {
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  // Solution columns: a permutation where neighbouring rows are never
+  // in neighbouring columns (cats must not touch, not even diagonally).
+  function randomSolution(n) {
+    var cols = [];
+    for (var i = 0; i < n; i++) cols.push(i);
+    for (var tries = 0; tries < 500; tries++) {
+      shuffle(cols);
+      var ok = true;
+      for (var r = 1; r < n; r++) {
+        if (Math.abs(cols[r] - cols[r - 1]) <= 1) { ok = false; break; }
+      }
+      if (ok) return cols.slice();
+    }
+    return cols.slice();
+  }
+
+  // Grow one contiguous colour region out of each solution cell.
+  // Uneven target sizes (min ~2, the rest in clumps of 1-4) make a
+  // unique solution far more likely than even-sized regions.
+  function growRegions(n, sol) {
+    var region = new Array(n * n).fill(-1);
+    var size = new Array(n).fill(0);
+    var r, c, i;
+    for (r = 0; r < n; r++) {
+      region[r * n + sol[r]] = r;
+      size[r] = 1;
+    }
+    var target = new Array(n).fill(2);
+    var remaining = n * n - 2 * n;
+    while (remaining > 0) {
+      var add = Math.min(remaining, 1 + Math.floor(Math.random() * 4));
+      target[Math.floor(Math.random() * n)] += add;
+      remaining -= add;
+    }
+    var unassigned = n * n - n;
+    var dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    while (unassigned > 0) {
+      // Frontier cells per region.
+      var frontier = [];
+      for (i = 0; i < n; i++) frontier.push([]);
+      for (r = 0; r < n; r++) {
+        for (c = 0; c < n; c++) {
+          if (region[r * n + c] !== -1) continue;
+          for (var d = 0; d < 4; d++) {
+            var nr = r + dirs[d][0], nc = c + dirs[d][1];
+            if (nr < 0 || nc < 0 || nr >= n || nc >= n) continue;
+            var reg = region[nr * n + nc];
+            if (reg !== -1) { frontier[reg].push(r * n + c); break; }
+          }
+        }
+      }
+      var candidates = [];
+      for (i = 0; i < n; i++) {
+        if (frontier[i].length && size[i] < target[i]) candidates.push(i);
+      }
+      if (!candidates.length) {
+        for (i = 0; i < n; i++) if (frontier[i].length) candidates.push(i);
+      }
+      if (!candidates.length) break; // should not happen on a grid
+      var pick = candidates[Math.floor(Math.random() * candidates.length)];
+      var cells = frontier[pick];
+      var cell = cells[Math.floor(Math.random() * cells.length)];
+      region[cell] = pick;
+      size[pick]++;
+      unassigned--;
+    }
+    return region;
+  }
+
+  // Count solutions with backtracking + bitmasks, stopping at 2.
+  function countSolutions(n, region) {
+    var count = 0;
+    var colMask = 0, regMask = 0;
+    function place(row, prevCol) {
+      if (count >= 2) return;
+      if (row === n) { count++; return; }
+      for (var c = 0; c < n; c++) {
+        if (colMask & (1 << c)) continue;
+        if (prevCol !== -1 && Math.abs(c - prevCol) <= 1) continue;
+        var reg = region[row * n + c];
+        if (regMask & (1 << reg)) continue;
+        colMask |= (1 << c);
+        regMask |= (1 << reg);
+        place(row + 1, c);
+        colMask &= ~(1 << c);
+        regMask &= ~(1 << reg);
+        if (count >= 2) return;
+      }
+    }
+    place(0, -1);
+    return count;
+  }
+
+  function generate(n) {
+    var max = ATTEMPTS[n] || 300;
+    var reserve = null;
+    for (var attempt = 0; attempt < max; attempt++) {
+      var sol = randomSolution(n);
+      var region = growRegions(n, sol);
+      var puzzle = { n: n, sol: sol, region: region };
+      if (!reserve) reserve = puzzle;
+      if (countSolutions(n, region) === 1) return puzzle;
+    }
+    return reserve;
+  }
+
+  /* ---------- game state ---------- */
+  var boardEl = document.getElementById('board');
+  var messageEl = document.getElementById('message');
+  var fishEl = document.getElementById('fish');
+  var catCountEl = document.getElementById('cat-count');
+  var catTotalEl = document.getElementById('cat-total');
+  var timerEl = document.getElementById('timer');
+  var bestEl = document.getElementById('best');
+  var hintsEl = document.getElementById('hints-used');
+  var generatingEl = document.getElementById('generating');
+  var dialog = document.getElementById('end-dialog');
+
+  var size = 6;
+  var savedSize = parseInt(storeGet('kattedoku-size'), 10);
+  if (savedSize === 6 || savedSize === 7 || savedSize === 8) size = savedSize;
+
+  var puzzle = null;      // {n, sol, region}
+  var state = [];         // 0 empty, 1 manual X, 2 cat
+  var lives = 3;
+  var hintsUsed = 0;
+  var over = false;
+  var startTime = 0;
+  var elapsedBefore = 0;
+  var timerId = null;
+  var cellEls = [];
+
+  function fmtTime(sec) {
+    sec = Math.floor(sec);
+    var m = Math.floor(sec / 60);
+    var s = sec % 60;
+    return m + ':' + (s < 10 ? '0' : '') + s;
+  }
+  function elapsed() {
+    return elapsedBefore + (timerId ? (performance.now() - startTime) / 1000 : 0);
+  }
+  function startTimer() {
+    stopTimer();
+    elapsedBefore = 0;
+    startTime = performance.now();
+    timerEl.textContent = '0:00';
+    timerId = setInterval(function () {
+      timerEl.textContent = fmtTime(elapsed());
+    }, 250);
+  }
+  function stopTimer() {
+    if (timerId) {
+      elapsedBefore = elapsed();
+      clearInterval(timerId);
+      timerId = null;
+      timerEl.textContent = fmtTime(elapsedBefore);
+    }
+  }
+  function showBest() {
+    var best = parseFloat(storeGet('kattedoku-best-' + size));
+    bestEl.textContent = isFinite(best) && best > 0 ? fmtTime(best) : '–';
+  }
+  function setMessage(text, isError) {
+    messageEl.textContent = text || '';
+    messageEl.className = isError ? 'error' : '';
+  }
+
+  function catsPlaced() {
+    var list = [];
+    for (var i = 0; i < state.length; i++) if (state[i] === 2) list.push(i);
+    return list;
+  }
+
+  // Cells covered by a cat's row, column, colour region and neighbours
+  // get a light automatic X.
+  function autoXSet() {
+    var n = puzzle.n;
+    var set = {};
+    catsPlaced().forEach(function (idx) {
+      var r = Math.floor(idx / n), c = idx % n;
+      var reg = puzzle.region[idx];
+      var i, rr, cc;
+      for (i = 0; i < n; i++) { set[r * n + i] = true; set[i * n + c] = true; }
+      for (i = 0; i < n * n; i++) if (puzzle.region[i] === reg) set[i] = true;
+      for (rr = r - 1; rr <= r + 1; rr++) {
+        for (cc = c - 1; cc <= c + 1; cc++) {
+          if (rr >= 0 && cc >= 0 && rr < n && cc < n) set[rr * n + cc] = true;
+        }
+      }
+    });
+    return set;
+  }
+
+  // Returns {idx, reason} for the first cat conflicting with a cat at idx, else null.
+  function conflictFor(idx) {
+    var n = puzzle.n;
+    var r = Math.floor(idx / n), c = idx % n;
+    var reg = puzzle.region[idx];
+    var cats = catsPlaced();
+    for (var k = 0; k < cats.length; k++) {
+      var other = cats[k];
+      if (other === idx) continue;
+      var or = Math.floor(other / n), oc = other % n;
+      if (or === r) return { idx: other, reason: 'Der er allerede en kat i den række.' };
+      if (oc === c) return { idx: other, reason: 'Der er allerede en kat i den kolonne.' };
+      if (puzzle.region[other] === reg) return { idx: other, reason: 'Der er allerede en kat i den farve.' };
+      if (Math.abs(or - r) <= 1 && Math.abs(oc - c) <= 1) {
+        return { idx: other, reason: 'Katte må ikke røre hinanden – heller ikke diagonalt.' };
+      }
+    }
+    return null;
+  }
+
+  function render() {
+    var n = puzzle.n;
+    var auto = autoXSet();
+    var cats = catsPlaced().length;
+    catCountEl.textContent = cats;
+    catTotalEl.textContent = '/' + n;
+    var fish = '';
+    for (var i = 0; i < 3; i++) {
+      fish += '<span class="' + (i < lives ? '' : 'lost') + '">🐟</span>';
+    }
+    fishEl.innerHTML = fish;
+    fishEl.setAttribute('aria-label', lives + ' fisk tilbage');
+    hintsEl.textContent = hintsUsed;
+
+    for (var idx = 0; idx < n * n; idx++) {
+      var el = cellEls[idx];
+      var r = Math.floor(idx / n), c = idx % n;
+      var label = 'Række ' + (r + 1) + ', kolonne ' + (c + 1);
+      if (state[idx] === 2) {
+        el.innerHTML = '<span class="mark cat">🐱</span>';
+        label += ', kat';
+      } else if (state[idx] === 1) {
+        el.innerHTML = '<span class="mark x-manual">✕</span>';
+        label += ', kryds';
+      } else if (auto[idx]) {
+        el.innerHTML = '<span class="mark x-auto">✕</span>';
+        label += ', spærret af en kat';
+      } else {
+        el.innerHTML = '';
+        label += ', tom';
+      }
+      el.setAttribute('aria-label', label);
+    }
+  }
+
+  function buildBoard() {
+    var n = puzzle.n;
+    boardEl.style.gridTemplateColumns = 'repeat(' + n + ', 1fr)';
+    boardEl.style.setProperty('--n', n);
+    boardEl.innerHTML = '';
+    cellEls = [];
+    for (var idx = 0; idx < n * n; idx++) {
+      (function (i) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'cell';
+        btn.setAttribute('role', 'gridcell');
+        btn.style.background = COLORS[puzzle.region[i] % COLORS.length];
+        btn.addEventListener('click', function () { tapCell(i); });
+        boardEl.appendChild(btn);
+        cellEls.push(btn);
+      })(idx);
+    }
+  }
+
+  function resetBoard() {
+    state = new Array(puzzle.n * puzzle.n).fill(0);
+    lives = 3;
+    hintsUsed = 0;
+    over = false;
+    setMessage('');
+    render();
+    startTimer();
+  }
+
+  function newGame() {
+    generatingEl.classList.add('show');
+    // Let the "Laver bane…" note paint before the (sometimes slow) search.
+    setTimeout(function () {
+      puzzle = generate(size);
+      buildBoard();
+      generatingEl.classList.remove('show');
+      resetBoard();
+      showBest();
+    }, 30);
+  }
+
+  function flashConflict(idx, otherIdx) {
+    [idx, otherIdx].forEach(function (i) {
+      if (cellEls[i]) {
+        cellEls[i].classList.remove('conflict');
+        void cellEls[i].offsetWidth; // restart animation
+        cellEls[i].classList.add('conflict');
+        setTimeout(function () { cellEls[i].classList.remove('conflict'); }, 900);
+      }
+    });
+  }
+
+  function tryPlaceCat(idx) {
+    var conflict = conflictFor(idx);
+    if (conflict) {
+      lives--;
+      flashConflict(idx, conflict.idx);
+      render();
+      if (lives <= 0) {
+        over = true;
+        stopTimer();
+        setMessage(conflict.reason + ' Det var den sidste fisk!', true);
+        showEnd(false);
+      } else {
+        setMessage(conflict.reason + ' Det kostede en fisk 🐟', true);
+      }
+      return false;
+    }
+    state[idx] = 2;
+    setMessage('');
+    render();
+    if (catsPlaced().length === puzzle.n) win();
+    return true;
+  }
+
+  function tapCell(idx) {
+    if (over || !puzzle) return;
+    if (state[idx] === 2) {
+      state[idx] = 0;
+      setMessage('');
+      render();
+    } else if (state[idx] === 1) {
+      tryPlaceCat(idx);
+    } else if (autoXSet()[idx]) {
+      // A light automatic X is shown, so this tap is the "second" tap: cat.
+      tryPlaceCat(idx);
+    } else {
+      state[idx] = 1;
+      setMessage('');
+      render();
+    }
+  }
+
+  function win() {
+    over = true;
+    stopTimer();
+    var t = elapsedBefore;
+    var best = parseFloat(storeGet('kattedoku-best-' + size));
+    var isRecord = !isFinite(best) || t < best;
+    if (isRecord) storeSet('kattedoku-best-' + size, String(t));
+    showBest();
+    setMessage('🎉 Alle ' + puzzle.n + ' katte er på plads!');
+    showEnd(true, t, isRecord);
+  }
+
+  function showEnd(won, time, isRecord) {
+    document.getElementById('end-emoji').textContent = won ? '🎉🐱' : '🐟💨';
+    document.getElementById('end-title').textContent = won ? 'Du vandt!' : 'Ingen fisk tilbage';
+    var text;
+    if (won) {
+      text = 'Alle katte sidder, hvor de skal. Tid: ' + fmtTime(time) +
+        (isRecord ? ' – ny bedste tid! 🏆' : '.') +
+        (hintsUsed ? ' (brugte ' + hintsUsed + (hintsUsed === 1 ? ' hint' : ' hints') + ')' : '');
+    } else {
+      text = 'Kattene blev for sultne. Vil du prøve samme bane igen eller have en ny?';
+    }
+    document.getElementById('end-text').textContent = text;
+    var actions = document.getElementById('end-actions');
+    actions.innerHTML = '';
+    function addButton(label, primary, fn) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = label;
+      if (primary) b.className = 'primary';
+      b.addEventListener('click', function () {
+        dialog.close();
+        fn();
+      });
+      actions.appendChild(b);
+    }
+    if (won) {
+      addButton('Ny bane', true, newGame);
+      addButton('Se brættet', false, function () {});
+    } else {
+      addButton('Prøv samme bane igen', true, resetBoard);
+      addButton('Ny bane', false, newGame);
+    }
+    if (typeof dialog.showModal === 'function') {
+      if (!dialog.open) dialog.showModal();
+    } else {
+      dialog.setAttribute('open', '');
+    }
+  }
+
+  function hint() {
+    if (over || !puzzle) return;
+    var n = puzzle.n;
+    // A correct cat that does not conflict with the cats already placed.
+    var order = shuffle([0, 1, 2, 3, 4, 5, 6, 7].slice(0, n));
+    for (var k = 0; k < order.length; k++) {
+      var r = order[k];
+      var idx = r * n + puzzle.sol[r];
+      if (state[idx] === 2) continue;
+      if (conflictFor(idx)) continue;
+      hintsUsed++;
+      state[idx] = 2;
+      setMessage('💡 Her kan der sidde en kat.');
+      render();
+      cellEls[idx].classList.add('hint-flash');
+      setTimeout(function () { cellEls[idx].classList.remove('hint-flash'); }, 1200);
+      if (catsPlaced().length === n) win();
+      return;
+    }
+    setMessage('En kat, du har sat, spærrer for løsningen. Prøv at fjerne en kat og spørg igen.', true);
+  }
+
+  /* ---------- controls ---------- */
+  var diffButtons = document.querySelectorAll('.difficulty button');
+  function markDifficulty() {
+    diffButtons.forEach(function (b) {
+      b.classList.toggle('active', parseInt(b.getAttribute('data-size'), 10) === size);
+    });
+  }
+  diffButtons.forEach(function (b) {
+    b.addEventListener('click', function () {
+      var s = parseInt(b.getAttribute('data-size'), 10);
+      if (s === size && puzzle) return;
+      size = s;
+      storeSet('kattedoku-size', String(size));
+      markDifficulty();
+      newGame();
+    });
+  });
+  document.getElementById('new-game').addEventListener('click', newGame);
+  document.getElementById('reset').addEventListener('click', function () {
+    if (puzzle) resetBoard();
+  });
+  document.getElementById('hint').addEventListener('click', hint);
+
+  markDifficulty();
+  showBest();
+  newGame();
+
+  /* Service worker for the Home Assistant / GitHub app shell.
+     Harmless standalone: only on secure contexts, errors ignored. */
+  try {
+    if (window.isSecureContext && 'serviceWorker' in navigator) {
+      navigator.serviceWorker.register('../../sw.js', { scope: '../../' }).catch(function () {});
+    }
+  } catch (e) { /* ignore */ }
+})();
+</script>
+</body>
+</html>

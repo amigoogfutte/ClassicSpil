@@ -190,7 +190,7 @@ visLink();
 visWho();
 fetch('games.json').then(r=>r.json()).then(gs=>{
   GAMES=gs;window.__GAMES=gs;send();
-  $('list').innerHTML=gs.map(g=>`<a class="g" data-id="${esc(g.id)}" href="games/${esc(g.id)}/"><img src="games/${esc(g.id)}/icon.png" alt="" style="background:${esc(g.farve||'#444')}"><div><h2>${esc(g.navn)}</h2><p>${esc(g.tekst||'')}</p></div>${isNew(g.tilføjet)?'<span class="ny">NY</span>':''}</a>`).join('')+'<div class="tom">Flere spil på vej</div>';
+  $('list').innerHTML=gs.map(g=>`<a class="g" data-id="${esc(g.id)}" href="games/${esc(g.id)}/"><img src="games/${esc(g.id)}/icon.png" onerror="this.onerror=null;this.src='games/${esc(g.id)}/icon.svg'" alt="" style="background:${esc(g.farve||'#444')}"><div><h2>${esc(g.navn)}</h2><p>${esc(g.tekst||'')}</p></div>${isNew(g.tilføjet)?'<span class="ny">NY</span>':''}</a>`).join('')+'<div class="tom">Flere spil på vej</div>';
   visWho();
 }).catch(()=>{$('list').innerHTML='<div class="tom">Spillene kunne ikke hentes. Åbn appen én gang med internet.</div>'});
 fetch('version.json',{cache:'no-store'}).then(r=>r.json()).then(v=>{$('ft').textContent='Version '+v.dato}).catch(()=>{});
