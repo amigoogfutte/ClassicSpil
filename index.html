@@ -22,12 +22,17 @@ h1{font-size:40px;line-height:1.05;margin:0;font-weight:900}
 #st.on{color:#7ef0ae}
 #up{display:none;position:-webkit-sticky;position:sticky;top:calc(env(safe-area-inset-top) + 10px);z-index:5;box-shadow:0 6px 20px rgba(10,12,40,.55);max-width:900px;margin:0 auto 16px;background:var(--yel);color:#2b2f55;border-radius:16px;padding:12px 16px;font-weight:800;border:0;width:100%;font:inherit;font-weight:800;text-align:left;min-height:48px;cursor:pointer}
 main{max-width:900px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:14px}
-a.g{display:flex;gap:14px;align-items:center;text-decoration:none;color:inherit;background:var(--card);border-radius:22px;padding:14px;box-shadow:0 4px 0 rgba(0,0,0,.25);position:relative}
-a.g:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.25)}
-a.g:focus-visible{outline:3px solid var(--yel);outline-offset:3px}
+a.g,a.mappe{display:flex;gap:14px;align-items:center;text-decoration:none;color:inherit;background:var(--card);border-radius:22px;padding:14px;box-shadow:0 4px 0 rgba(0,0,0,.25);position:relative}
+a.g:active,a.mappe:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.25)}
+a.g:focus-visible,a.mappe:focus-visible,.tilbage:focus-visible{outline:3px solid var(--yel);outline-offset:3px}
 a.g img{width:84px;height:84px;border-radius:20px;flex:none}
-a.g h2{margin:0 0 2px;font-size:21px;font-weight:900}
-a.g p{margin:0;color:var(--soft);font-size:15px}
+a.g h2,a.mappe h2{margin:0 0 2px;font-size:21px;font-weight:900}
+a.g p,a.mappe p{margin:0;color:var(--soft);font-size:15px}
+.mappe-ikon{width:84px;height:84px;border-radius:20px;flex:none;display:flex;align-items:center;justify-content:center;font-size:44px}
+.mappe-pil{margin-left:auto;font-size:30px;font-weight:900;color:var(--soft);flex:none}
+.mappe-top{grid-column:1/-1;display:flex;align-items:center;gap:12px}
+.mappe-top h2{margin:0;font-size:26px;font-weight:900}
+.tilbage{display:inline-flex;align-items:center;min-height:48px;padding:0 16px;border-radius:16px;background:var(--card);color:#fff;text-decoration:none;font-weight:900;box-shadow:0 3px 0 rgba(0,0,0,.25)}
 .ny{position:absolute;top:10px;right:12px;background:var(--acc);color:#fff;font-size:12px;font-weight:900;padding:2px 8px;border-radius:10px}
 .tom{border:3px dashed rgba(255,255,255,.18);border-radius:22px;padding:20px;color:var(--soft);text-align:center;display:flex;align-items:center;justify-content:center;min-height:112px}
 #gear{background:rgba(255,255,255,.12);color:#fff;border:0;border-radius:14px;width:46px;height:46px;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
@@ -188,9 +193,40 @@ $('hform').onsubmit=e=>{e.preventDefault();const v=$('hkode').value.trim();if(!v
   hjem=h;LSw('hjem',h);$('hkode').value='';visLink();send(true)};
 visLink();
 visWho();
+const KATEGORIER=[
+  {id:'alle',navn:'Alle spil',ikon:'🎮',farve:'#ff5a4e'},
+  {id:'kortspil',navn:'Kortspil',ikon:'🃏',farve:'#1e5b47'},
+  {id:'arkade',navn:'Arkadespil',ikon:'🕹️',farve:'#7a2230'},
+  {id:'puslespil',navn:'Puslespil',ikon:'🧩',farve:'#3b3f8f'},
+  {id:'braetspil',navn:'Brætspil',ikon:'♟️',farve:'#8b5a2b'},
+  {id:'sport',navn:'Sport og bil',ikon:'🏎️',farve:'#c9422e'},
+  {id:'eventyr',navn:'Eventyr og selskab',ikon:'🌾',farve:'#5f9e3c'}
+];
+const spilKort=g=>`<a class="g" data-id="${esc(g.id)}" href="games/${esc(g.id)}/"><img src="games/${esc(g.id)}/icon.png" onerror="this.onerror=null;this.src='games/${esc(g.id)}/icon.svg'" alt="" style="background:${esc(g.farve||'#444')}"><div><h2>${esc(g.navn)}</h2><p>${esc(g.tekst||'')}</p></div>${isNew(g.tilføjet)?'<span class="ny">NY</span>':''}</a>`;
+function visMapper(){
+  if(!GAMES.length)return;
+  const kendte=new Set(KATEGORIER.map(k=>k.id));
+  const kategorier=[...KATEGORIER];
+  if(GAMES.some(g=>!kendte.has(g.kategori)))kategorier.push({id:'andet',navn:'Andet',ikon:'🎲',farve:'#6b6f9e'});
+  const iMappe=k=>k.id==='alle'?GAMES:GAMES.filter(g=>(kendte.has(g.kategori)?g.kategori:'andet')===k.id);
+  const aktiv=kategorier.find(k=>k.id===decodeURIComponent(location.hash.slice(1)));
+  if(aktiv){
+    const gs=iMappe(aktiv);
+    $('list').innerHTML=`<div class="mappe-top"><a class="tilbage" href="#" aria-label="Tilbage til mapperne">‹ Mapper</a><h2>${aktiv.ikon} ${esc(aktiv.navn)}</h2></div>`
+      +gs.map(spilKort).join('')
+      +(aktiv.id==='alle'?'<div class="tom">Flere spil på vej</div>':'');
+  }else{
+    $('list').innerHTML=kategorier.map(k=>{
+      const gs=iMappe(k),nye=gs.filter(g=>isNew(g.tilføjet)).length;
+      return `<a class="mappe" href="#${k.id}" aria-label="Åbn mappen ${esc(k.navn)}${nye?', indeholder nye spil':''}"><span class="mappe-ikon" style="background:${k.farve}">${k.ikon}</span><div><h2>${esc(k.navn)}</h2><p>${gs.length===1?'1 spil':gs.length+' spil'}${nye?' · '+(nye===1?'1 nyt':nye+' nye'):''}</p></div><span class="mappe-pil">›</span>${nye?'<span class="ny">NY</span>':''}</a>`;
+    }).join('')+'<div class="tom">Flere spil på vej</div>';
+  }
+  tegnListe();
+}
+addEventListener('hashchange',()=>{visMapper();scrollTo(0,0)});
 fetch('games.json').then(r=>r.json()).then(gs=>{
   GAMES=gs;window.__GAMES=gs;send();
-  $('list').innerHTML=gs.map(g=>`<a class="g" data-id="${esc(g.id)}" href="games/${esc(g.id)}/"><img src="games/${esc(g.id)}/icon.png" onerror="this.onerror=null;this.src='games/${esc(g.id)}/icon.svg'" alt="" style="background:${esc(g.farve||'#444')}"><div><h2>${esc(g.navn)}</h2><p>${esc(g.tekst||'')}</p></div>${isNew(g.tilføjet)?'<span class="ny">NY</span>':''}</a>`).join('')+'<div class="tom">Flere spil på vej</div>';
+  visMapper();
   visWho();
 }).catch(()=>{$('list').innerHTML='<div class="tom">Spillene kunne ikke hentes. Åbn appen én gang med internet.</div>'});
 fetch('version.json',{cache:'no-store'}).then(r=>r.json()).then(v=>{$('ft').textContent='Version '+v.dato}).catch(()=>{});
