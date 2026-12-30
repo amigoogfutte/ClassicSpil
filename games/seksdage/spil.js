@@ -50,11 +50,11 @@ function maal() {
   const cx = ind.x + ind.w / 2, cy = ind.y + ind.h / 2; G.cx = cx; G.cy = cy;
   const rx = Math.min(ind.w / 2 - cw / 2 - 6, cw * 1.75), ry = Math.min(ind.h / 2 - ch / 2 - 6, ch * 1.45);
   G.bord = G.ry.map(([x, y]) => { const dx = (x - cx) / (ud.w / 2), dy = (y - cy) / (ud.h / 2), l = Math.hypot(dx, dy) || 1; return [cx + dx / l * rx, cy + dy / l * ry]; });
-  if (kab) { const kh = Math.min(ch * 1.05, (ind.h - 14) / 3.75), kw = Math.min(kh / 1.43, (ind.w - 34) / 4), k2 = kw * 1.43, off = Math.min(k2 * .32, (ind.h - 14 - k2) / 12), gab = Math.min(kw * .4, (ind.w - 4 * kw) / 5), x0 = cx - (4 * kw + 3 * gab) / 2 + kw / 2, y0 = cy - (12 * off + k2) / 2 + k2 / 2; G.kab = { s: kw / cw, kw, kh: k2, off, x: i => x0 + i * (kw + gab), y: i => y0 + i * off }; }
+  if (kab) { const kw = Math.min(cw * .82, (ind.w - 16) / 7.96, (ind.h - 30) / 4 / 1.43), k2 = kw * 1.43, step = kw * .58, rgab = Math.min(k2 * .16, (ind.h - 16 - 4 * k2) / 3), y0 = cy - (4 * k2 + 3 * rgab) / 2 + k2 / 2; G.kab = { s: kw / cw, kw, kh: k2, step, x: cx, y: i => y0 + i * (k2 + rgab) }; }
   $('status').style.top = (ud.y + ud.h + 3) + 'px'; $('pas').style.top = (H - haandH + (haandH - Math.max(sb, 8)) / 2 - 28) + 'px';
 }
-const SOEJLE = [3, 2, 0, 1]; // spar, hjerter, klør, ruder
-const kabPlads = c => { const f = c / 13 | 0, v = c % 13, i = v === 12 ? 12 : 11 - v; return [G.kab.x(SOEJLE.indexOf(f)), G.kab.y(i), i]; };
+const SOEJLE = [3, 2, 0, 1]; // spar, hjerter, klør, ruder (rækker oppefra)
+const kabPlads = c => { const f = c / 13 | 0, v = c % 13, d = v === 12 ? -6 : v - 5; return [G.kab.x + d * G.kab.step, G.kab.y(SOEJLE.indexOf(f)), 10 + (d > 0 ? d : d)]; }; // 7 i midten, 8..konge til højre, 6..es til venstre
 
 function tegnBane() {
   const cv = $('bane'), d = Math.min(devicePixelRatio || 1, 2.5), x = cv.getContext('2d'); cv.width = G.W * d; cv.height = G.H * d; x.setTransform(d, 0, 0, d, 0, 0);
@@ -88,7 +88,7 @@ function tegnBane() {
 
 // ---------- ryttere og kort på skærmen ----------
 function lavRyttere() {
-  $('lag').innerHTML = ''; els = new Map(); bordet = [];
+  $('lag').innerHTML = ''; els = new Map(); bordet = []; venterStik = false;
   ryt = navne.map((nv, p) => { const e = document.createElement('div'); e.className = 'ry'; e.style.zIndex = 40; e.innerHTML = `<span class="an" hidden></span>${rytter(FARVER[p])}<span class="pl"><span class="nv">${esc(nv)}</span><span class="to"></span></span><span class="dg" hidden></span>`; $('lag').appendChild(e); return e; });
 }
 function visRyttere() {
@@ -252,7 +252,7 @@ function dagSlut(ny) {
 }
 function forklar(d) {
   return ['Hvert stik, du tager, koster 2 point. Tag så få som muligt.', 'Hver klør i de stik, du tager, koster 2 point.', 'Hver dame i de stik, du tager, koster 5 point.', 'Tager du klør konge eller spar konge hjem, koster det 10 point for hver.', 'Kun omgangens allersidste stik tæller, og det koster 20 point.',
-    (S && S.syvere || VALG.syvere) === 'klar' ? "7'erne ligger klar. Byg op og ned i hver farve med esset lavest. Kan du ikke lægge, skal du melde pas, og det koster 5 point. Alle spiller, til de er af med kortene." : "Klør 7 starter. Læg 7'erne ud, og byg op og ned i hver farve med esset lavest. Kan du ikke lægge, skal du melde pas, og det koster 5 point. Alle spiller, til de er af med kortene."][d];
+    (S && S.syvere || VALG.syvere) === 'klar' ? "7'erne ligger klar. 7'erne ligger i midten: byg 8 og op til højre og 6 og ned til venstre, med esset lavest. Kan du ikke lægge, skal du melde pas, og det koster 5 point. Alle spiller, til de er af med kortene." : "Klør 7 starter. Læg 7'erne i midten, og byg 8 og op til højre og 6 og ned til venstre, med esset lavest. Kan du ikke lægge, skal du melde pas, og det koster 5 point. Alle spiller, til de er af med kortene."][d];
 }
 function nyDag() {
   const id = ++loeb; SD.giv(S); gem(); lavRyttere(); maal(); tegnBane(); top(); status(''); const h = S.hand; S.hand = h.map(() => []); visRyttere(); S.hand = h; dagIntro(id);
@@ -402,7 +402,7 @@ async function mpGaestModtag(d) {
     await givKort(id); if (id === loeb && S) mpGaestVis(null);
     return;
   }
-  if (d.t === 'dagslut') { MP.faseUi = 'dagslut'; bordet = []; visAlt(); dagSlut(true); return; }
+  if (d.t === 'dagslut') { MP.faseUi = 'dagslut'; for (const x of bordet) { const k = els.get(x.c); if (k) { els.delete(x.c); k.remove(); } } bordet = []; venterStik = false; visAlt(); dagSlut(true); return; }
   if (d.t === 'state') mpGaestVis(d.ev, nyDagNr);
 }
 function mpGaestVis(ev, nyDagNr) {
@@ -417,8 +417,14 @@ function mpGaestVis(ev, nyDagNr) {
     const w = ev.stik.vinder;
     status((w === 0 ? 'Du' : navne[w]) + ' tager stikket' + (ev.stik.point ? ' og får ' + ev.stik.point + ' point' : ''));
     if (ev.stik.point && w === 0) lyd.straf(true);
-    const seq = MP.seq;
-    setTimeout(() => { if (!MP || MP.seq !== seq) return; bordet = []; venterStik = false; mpGaestVis(null); }, ev.stik.point ? 1500 : 1150);
+    const seq = MP.seq, stikKort = bordet.slice();
+    setTimeout(() => {
+      if (!MP || MP.seq !== seq) return;
+      lyd.saml();
+      for (const x of stikKort) { const k = els.get(x.c); if (!k) continue; els.delete(x.c); saet(k, G.ry[w][0], G.ry[w][1], 0, .12); k.style.opacity = 0; setTimeout(() => k.remove(), 330); }
+      bordet = []; venterStik = false;
+      setTimeout(() => { if (MP && MP.seq === seq) mpGaestVis(null); }, 200);
+    }, ev.stik.point ? 1500 : 1150);
     return;
   }
   bordet = S.bord.slice(); venterStik = false;
