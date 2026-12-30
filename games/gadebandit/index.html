@@ -39,7 +39,7 @@
   .iconbtn{flex:none;width:40px;height:40px;border-radius:12px;border:1px solid #3a465c;background:#262f3f;
     color:#fff;font-size:19px;display:grid;place-items:center;padding:0}
   /* ---------- game area ---------- */
-  #wrap{flex:1;position:relative;overflow:hidden;touch-action:none;background:#2e6b34}
+  #wrap{flex:1;position:relative;overflow:hidden;touch-action:none;background:#41474f}
   #game{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
   #vignette{position:absolute;inset:0;pointer-events:none;z-index:4;
     background:radial-gradient(ellipse at center,transparent 62%,rgba(0,0,0,.32) 100%)}
@@ -75,9 +75,11 @@
   .col{display:flex;flex-direction:column;gap:12px;align-items:center}
   body:not(.driving) .drive-only{display:none!important}
   body.driving .foot-only{display:none!important}
-  #joybase,#joyknob{position:absolute;z-index:9;border-radius:50%;pointer-events:none;display:none}
-  #joybase{width:118px;height:118px;border:2px solid rgba(255,255,255,.4);background:rgba(18,22,30,.35)}
-  #joyknob{width:54px;height:54px;background:rgba(255,255,255,.75);border:2px solid rgba(0,0,0,.25)}
+  #joybase,#joyknob{position:absolute;z-index:12;border-radius:50%;pointer-events:none;display:none}
+  #joybase{width:118px;height:118px;border:2.5px solid rgba(255,255,255,.9);background:rgba(18,22,30,.45);
+    box-shadow:0 4px 16px rgba(0,0,0,.45),inset 0 0 0 2px rgba(0,0,0,.25)}
+  #joyknob{width:54px;height:54px;background:rgba(255,255,255,.92);border:2px solid rgba(0,0,0,.35);
+    box-shadow:0 3px 10px rgba(0,0,0,.45)}
   /* ---------- overlays ---------- */
   .overlay{position:absolute;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;
     padding:16px;background:rgba(7,9,14,.66)}
@@ -546,6 +548,8 @@ function resetGame(){
   people.push(makePerson('police'));people.push(makePerson('police'));
   for(var k=0;k<8;k++){var p=lanePoint();spawnPickup('money',p.x+rand(-40,40),p.y+rand(-40,40),RI(2,8)*10)}
   cam.x=player.x;cam.y=player.y;
+  var fitScale=Math.min(viewH/760,viewW/610);
+  cam.scale=isFinite(fitScale)&&fitScale>0?clamp(fitScale,0.2,2):0.7;
   startMission(0);
   document.body.classList.remove('driving');
   updateHUD();
@@ -1129,13 +1133,34 @@ function updateDynamicHUD(){
 var canvas=$('game'),ctx=canvas.getContext('2d');
 var mm=$('minimap'),mmx=mm.getContext('2d');
 var viewW=800,viewH=600,dpr=1;
+function saneSize(v,fallback){
+  return (typeof v==='number'&&isFinite(v)&&v>0)?v:fallback;
+}
 function resize(){
-  var wrap=$('wrap'),r=wrap.getBoundingClientRect();
-  dpr=Math.min(2,window.devicePixelRatio||1);
-  viewW=Math.max(280,r.width);viewH=Math.max(280,r.height);
-  canvas.width=Math.round(viewW*dpr);canvas.height=Math.round(viewH*dpr);
+  var el=$('wrap'),r=null;
+  try{r=el.getBoundingClientRect()}catch(e){}
+  /* Embedded/mobile webviews can report 0 (or a stale size) on first load
+     and only settle after the start screen closes, so fall back to the
+     element's client size, then the window, then the last known size. */
+  var w=saneSize(r&&r.width,0)||saneSize(el.clientWidth,0)||
+        saneSize(window.innerWidth,0)||saneSize(viewW,800);
+  var h=saneSize(r&&r.height,0)||saneSize(el.clientHeight,0)||
+        saneSize(window.innerHeight,0)||saneSize(viewH,600);
+  viewW=w;viewH=h;
+  dpr=clamp(saneSize(window.devicePixelRatio,1),1,2);
+  var bw=Math.max(1,Math.round(viewW*dpr)),bh=Math.max(1,Math.round(viewH*dpr));
+  if(canvas.width!==bw)canvas.width=bw;
+  if(canvas.height!==bh)canvas.height=bh;
+  /* Paint right away so a resize never leaves a black/stale canvas. */
+  if(player&&buildings.length)draw(clockMs);
 }
 window.addEventListener('resize',resize);
+window.addEventListener('orientationchange',function(){
+  resize();setTimeout(resize,60);setTimeout(resize,300);
+});
+if(window.visualViewport){
+  window.visualViewport.addEventListener('resize',resize);
+}
 function rr(x,y,w,h,r){
   r=Math.min(r,w/2,h/2);
   ctx.beginPath();
@@ -1329,8 +1354,22 @@ function drawPickup(pk,now){
   ctx.restore();
 }
 function draw(now){
+  if(!isFinite(now))now=0;
+  if(!isFinite(viewW)||viewW<=0)viewW=800;
+  if(!isFinite(viewH)||viewH<=0)viewH=600;
+  if(!isFinite(dpr)||dpr<=0)dpr=1;
+  if(!isFinite(cam.x)||!isFinite(cam.y)){
+    cam.x=player?player.x:WORLD/2;cam.y=player?player.y:WORLD/2;
+  }
+  if(!isFinite(cam.scale)||cam.scale<=0){
+    var fit=Math.min(viewH/760,viewW/610);
+    cam.scale=isFinite(fit)&&fit>0?clamp(fit,0.2,2):0.7;
+  }
   ctx.setTransform(dpr,0,0,dpr,0,0);
-  ctx.fillStyle='#33373d';ctx.fillRect(0,0,viewW,viewH);
+  ctx.globalAlpha=1;
+  /* City asphalt, never black: even if the world were off-screen for a
+     frame, the play area still reads as the city surface. */
+  ctx.fillStyle='#41474f';ctx.fillRect(0,0,viewW,viewH);
   var shX=shake>0?rand(-shake,shake):0, shY=shake>0?rand(-shake,shake):0;
   ctx.translate(viewW/2+shX,viewH/2+shY);
   ctx.scale(cam.scale,cam.scale);
@@ -1338,7 +1377,7 @@ function draw(now){
   var hw=viewW/2/cam.scale,hh=viewH/2/cam.scale;
   var vis={x0:cam.x-hw-60,x1:cam.x+hw+60,y0:cam.y-hh-60,y1:cam.y+hh+60};
   /* asphalt */
-  ctx.fillStyle='#363b43';
+  ctx.fillStyle='#41474f';
   ctx.fillRect(Math.max(0,vis.x0),Math.max(0,vis.y0),
     Math.min(WORLD,vis.x1)-Math.max(0,vis.x0),Math.min(WORLD,vis.y1)-Math.max(0,vis.y0));
   /* blocks: sidewalk base */
@@ -1485,23 +1524,61 @@ function drawMinimap(now){
 }
 
 /* ---------- main loop ---------- */
-var lastT=0,hudT=0;
-function frame(now){
+var lastT=null,hudT=0,clockMs=0;
+function frame(){
   requestAnimationFrame(frame);
-  if(!lastT)lastT=now;
-  var dt=Math.min(0.033,(now-lastT)/1000);lastT=now;
+  /* Never trust the rAF callback argument: in the Spil app luk.js wraps
+     requestAnimationFrame/performance.now(), so the timestamp handed to
+     the callback can be shifted (or otherwise not what a plain browser
+     sends). A single negative/NaN dt used to send the camera to
+     Infinity/NaN, leaving only the dark background fill on screen while
+     HUD and minimap kept working. Time the game from performance.now()
+     deltas only, clamp dt to [0, 0.033], and drive all animation phases
+     from our own accumulated clock. */
+  var nowMs=NaN;
+  try{nowMs=performance.now()}catch(e){}
+  if(!isFinite(nowMs))nowMs=(lastT===null?0:lastT);
+  var dt=0;
+  if(lastT!==null){
+    dt=(nowMs-lastT)/1000;
+    if(!isFinite(dt)||dt<0)dt=0;
+    if(dt>0.033)dt=0.033;
+  }
+  lastT=nowMs;
+  clockMs+=dt*1000;
+  /* Self-heal the canvas size if the embedded view settled on a
+     different layout after load (no resize event needed). */
+  var wrapEl=canvas.parentElement;
+  if(wrapEl&&wrapEl.clientWidth>0&&wrapEl.clientHeight>0&&
+     (Math.abs(wrapEl.clientWidth-viewW)>1||Math.abs(wrapEl.clientHeight-viewH)>1))
+    resize();
   update(dt);
-  /* camera */
+  /* camera: keep every coordinate a finite number, snap back if not */
+  if(!isFinite(player.x)||!isFinite(player.y)){
+    player.x=roadCenters[4]-ROAD/2+16;player.y=roadCenters[4]-ROAD/2+16;
+    player.vx=0;player.vy=0;
+  }
   var tx=player.x,ty=player.y;
-  if(player.car){tx+=player.car.vx*0.34;ty+=player.car.vy*0.34}
-  var follow=1-Math.pow(0.0015,dt);
+  if(player.car&&isFinite(player.car.vx)&&isFinite(player.car.vy)){
+    tx+=player.car.vx*0.34;ty+=player.car.vy*0.34;
+  }
+  if(!isFinite(cam.x)||!isFinite(cam.y)||
+     cam.x<-600||cam.x>WORLD+600||cam.y<-600||cam.y>WORLD+600){
+    cam.x=tx;cam.y=ty;
+  }
+  var follow=dt>0?clamp(1-Math.pow(0.0015,dt),0,1):0;
   cam.x+=(tx-cam.x)*follow;cam.y+=(ty-cam.y)*follow;
   var speed=player.car?carSpeed(player.car):0;
+  if(!isFinite(speed))speed=0;
   var viewWorldH=730+clamp(speed,0,430)*1.05;
   var targetScale=Math.min(viewH/viewWorldH,viewW/610);
-  cam.scale+=(targetScale-cam.scale)*Math.min(1,dt*3);
-  draw(now);
-  drawMinimap(now);
+  if(!isFinite(targetScale)||targetScale<=0)targetScale=0.7;
+  targetScale=clamp(targetScale,0.2,2);
+  if(!isFinite(cam.scale)||cam.scale<=0)cam.scale=targetScale;
+  cam.scale+=(targetScale-cam.scale)*clamp(dt*3,0,1);
+  if(!isFinite(cam.scale)||cam.scale<=0)cam.scale=targetScale;
+  draw(clockMs);
+  drawMinimap(clockMs);
   hudT-=dt;
   if(hudT<=0){hudT=0.12;updateDynamicHUD();if(mode==='play'&&!player.car)updateCarButton()}
 }
@@ -1509,10 +1586,16 @@ function frame(now){
 /* ---------- wiring ---------- */
 function startGame(){
   initAudio();
+  resize();
   resetGame();
   mode='play';paused=false;
   $('start-screen').classList.add('hidden');
   $('over-screen').classList.add('hidden');
+  /* Measure again now the start screen is gone (the embedded view may
+     only settle its size at this point) and paint the city at once. */
+  resize();
+  requestAnimationFrame(resize);
+  setTimeout(resize,120);
   toast('🚗 Stjæl en bil — eller 👊 bank nogen for penge!',3400);
   updateHUD();updateCarButton();
 }
@@ -1551,22 +1634,59 @@ var wrap=$('wrap');
 function joyShow(){
   var base=$('joybase'),knob=$('joyknob');
   base.style.display=knob.style.display='block';
-  base.style.left=(joy.ox-59)+'px';base.style.top=(joy.oy-59)+'px';
+  /* Keep the base fully on screen even when the thumb lands near an edge. */
+  var bx=clamp(joy.ox-59,4,Math.max(4,wrap.clientWidth-122));
+  var by=clamp(joy.oy-59,4,Math.max(4,wrap.clientHeight-122));
+  base.style.left=bx+'px';base.style.top=by+'px';
   knob.style.left=(joy.ox+joy.dx*42-27)+'px';knob.style.top=(joy.oy+joy.dy*42-27)+'px';
 }
 function joyHide(){
   $('joybase').style.display=$('joyknob').style.display='none';
   joy.active=false;joy.dx=joy.dy=0;
 }
-canvas.addEventListener('pointerdown',function(e){
+function joyStart(clientX,clientY,id){
   initAudio();
-  if(mode!=='play'||paused||player.car)return;
+  if(mode!=='play'||paused||player.car)return false;
   var r=wrap.getBoundingClientRect();
-  var x=e.clientX-r.left,y=e.clientY-r.top;
-  if(x>viewW*0.66)return;
-  joy.active=true;joy.id=e.pointerId;joy.ox=x;joy.oy=y;joy.dx=joy.dy=0;
+  var w=saneSize(r.width,0)||saneSize(wrap.clientWidth,0)||viewW;
+  var x=clientX-r.left,y=clientY-r.top;
+  if(x>w*0.66)return false;
+  joy.active=true;joy.id=id;joy.ox=x;joy.oy=y;joy.dx=joy.dy=0;
   joyShow();
+  return true;
+}
+/* Listen on the whole play area, not just the canvas: in the embedded
+   view the touch can land on an overlay layer above the canvas. */
+wrap.addEventListener('pointerdown',function(e){
+  if(e.target.closest&&e.target.closest('button,a,.card'))return;
+  if(joyStart(e.clientX,e.clientY,e.pointerId))e.preventDefault();
 });
+if(!window.PointerEvent){
+  wrap.addEventListener('touchstart',function(e){
+    if(e.target.closest&&e.target.closest('button,a,.card'))return;
+    var t=e.changedTouches[0];
+    if(t&&joyStart(t.clientX,t.clientY,t.identifier))e.preventDefault();
+  },{passive:false});
+  window.addEventListener('touchmove',function(e){
+    if(!joy.active)return;
+    for(var i=0;i<e.changedTouches.length;i++){
+      var t=e.changedTouches[i];
+      if(t.identifier!==joy.id)continue;
+      var r=wrap.getBoundingClientRect();
+      var dx=t.clientX-r.left-joy.ox,dy=t.clientY-r.top-joy.oy;
+      var m=Math.hypot(dx,dy),max=52;
+      if(m>max){dx=dx/m*max;dy=dy/m*max}
+      joy.dx=dx/max;joy.dy=dy/max;
+      joyShow();e.preventDefault();
+    }
+  },{passive:false});
+  var touchEnd=function(e){
+    for(var i=0;i<e.changedTouches.length;i++)
+      if(joy.active&&e.changedTouches[i].identifier===joy.id)joyHide();
+  };
+  window.addEventListener('touchend',touchEnd);
+  window.addEventListener('touchcancel',touchEnd);
+}
 window.addEventListener('pointermove',function(e){
   if(!joy.active||e.pointerId!==joy.id)return;
   var r=wrap.getBoundingClientRect();
@@ -1607,17 +1727,21 @@ resize();
 resetGame();
 mode='start';
 if(best>0)$('best-line').textContent='🏆 Bedste score: '+best.toLocaleString('da-DK')+' kr';
-cam.scale=Math.min(viewH/760,viewW/610);
 requestAnimationFrame(frame);
+/* The embedded view may settle its size after load; re-measure then. */
+window.addEventListener('load',resize);
+setTimeout(resize,60);
+setTimeout(resize,350);
 try{
   if('serviceWorker' in navigator&&window.isSecureContext&&
      /\/games\/[^\/]+\/(index\.html)?$/.test(location.pathname)){
     navigator.serviceWorker.register('../../sw.js',{scope:'../../'}).catch(function(){});
   }
 }catch(e){}
-window.GADEBANDIT={start:startGame,
+window.GADEBANDIT={start:startGame,resize:resize,
   get player(){return player},get cars(){return cars},get people(){return people},
   get mode(){return mode},get cash(){return cash},get stars(){return stars()},
+  get cam(){return cam},get view(){return{w:viewW,h:viewH}},
   toggleCar:toggleCar,punch:punch};
 </script>
 </body>
