@@ -139,7 +139,7 @@ function valgKort(lov) { return new Promise(r => { valgCb = c => { if (!lov.incl
 
 // ---------- spil mod hinanden ----------
 const rotP = (p, mit, n) => (p - mit + n) % n;
-function roteretNavne(mit) { return navne.map((_, i) => i === 0 ? 'Dig' : navne[(mit + i) % S.n]); }
+function roteretNavne(mit) { return MP.seats.map((_, i) => i === 0 ? 'Dig' : MP.seats[(mit + i) % S.n].navn); }
 function roteretState(mit) {
   const s = JSON.parse(JSON.stringify(S)), n = s.n, r = a => a.map((_, i) => a[(mit + i) % n]);
   s.hand = r(s.hand).map((h, i) => i === 0 ? h : h.map(() => -1)); // de andres kort sendes ikke med, kun antallet
@@ -290,25 +290,29 @@ function regler(tilbage) {
 
 
 // ---------- lobby og gæstens skærm ----------
+function mpNavn() { const n = (LS.get('mpnavn', '') || '').trim(); return n || (mitNavn() !== 'Dig' ? mitNavn() : 'Spiller'); }
 const MP_FEJL = { ingenrum: 'Der er ikke noget spil med den kode. Tjek, at den er skrevet rigtigt.', igang: 'De er allerede i gang. Du kan komme med, når løbet er slut.', fuldt: 'Der er ikke plads til flere.', optaget: 'Der er for mange spil i gang lige nu.', net: 'Kunne ikke få forbindelse til Home Assistant. Tjek, at telefonen har internet.', ukendt: 'Forbindelsen blev afvist. Bed om et nyt link.', vaert: 'Værten lukkede spillet.' };
 function mpMenu(fejl, kode) {
   const hjem = Net.hjem();
+  const egetNavn = LS.get('mpnavn', '') || (mitNavn() !== 'Dig' ? mitNavn() : '');
   ark(`<h2>Spil mod hinanden</h2>${fejl ? `<p>${esc(fejl)}</p>` : ''}${hjem ? `<p>Opret et rum og del koden, eller gå ind i et rum, en anden har oprettet. I spiller fra hver jeres telefon, og computeren fylder de tomme pladser.</p>
+<div class="lab">Dit navn</div>
+<input class="kodefelt" id="mpnavn" maxlength="12" autocomplete="off" style="font-size:26px;letter-spacing:1px;text-transform:none" placeholder="Skriv dit navn" value="${esc(egetNavn)}">
 <button class="go" id="a1">Opret rum</button>
 <div class="lab">Eller skriv koden fra værten</div>
 <input class="kodefelt" id="kode" maxlength="5" autocomplete="off" autocapitalize="characters" placeholder="XXXXX" value="${esc(kode || '')}">
 <button class="ned" id="a2">Gå ind i rummet</button>` : '<p>For at spille mod hinanden skal Spil åbnes gennem Home Assistant-appen, så telefonerne kan finde hinanden. Åbn 6-dagesløb derfra, eller brug et invitationslink fra værten.</p>'}
 <button class="ned" id="a3">Tilbage</button>`, () => {
-    if ($('a1')) $('a1').onclick = mpOpret;
-    if ($('a2')) $('a2').onclick = () => { const k = $('kode').value.toUpperCase().replace(/[^A-Z]/g, ''); if (k.length === 5) mpInd(k); else mpMenu('Koden er 5 bogstaver.', k); };
+    if ($('a1')) $('a1').onclick = () => { LS.set('mpnavn', $('mpnavn').value.trim()); mpOpret(); };
+    if ($('a2')) $('a2').onclick = () => { LS.set('mpnavn', $('mpnavn').value.trim()); const k = $('kode').value.toUpperCase().replace(/[^A-Z]/g, ''); if (k.length === 5) mpInd(k); else mpMenu('Koden er 5 bogstaver.', k); };
     $('a3').onclick = menu;
   }, menu);
 }
 function mpOpret() {
   audio(); stop(); S = null;
   ark('<h2>Opretter rum …</h2><p>Et øjeblik.</p>', null);
-  Net.opret({ navn: mitNavn() }, {
-    rum(m) { MP = { vaert: true, kode: m.kode, seats: [{ navn: mitNavn(), type: 'menneske', id: 0 }], total: Math.max(3, VALG.mod + 1), seq: 0, faseUi: 'lobby', ventTraek: null }; visLobby(); },
+  Net.opret({ navn: mpNavn() }, {
+    rum(m) { MP = { vaert: true, kode: m.kode, seats: [{ navn: mpNavn(), type: 'menneske', id: 0 }], total: Math.max(3, VALG.mod + 1), seq: 0, faseUi: 'lobby', ventTraek: null }; visLobby(); },
     kom(m) {
       if (!MP) return;
       const seat = MP.seats.findIndex(x => x.id === m.id);
@@ -367,7 +371,7 @@ function mpStart() {
 function mpInd(kode) {
   audio(); stop(); S = null;
   ark('<h2>Går ind i rummet …</h2><p>Et øjeblik.</p>', null);
-  Net.ind(kode, { navn: mitNavn() }, {
+  Net.ind(kode, { navn: mpNavn() }, {
     rum(m) { MP = { vaert: false, kode: m.kode, mitSeat: null, seq: 0, faseUi: 'lobby', venterSvar: 0 }; ark(`<h2>Du er med</h2><p>Venter på, at værten starter løbet.</p><div class="kodestor">${esc(m.kode)}</div><button class="ned" id="a1">Forlad rummet</button>`, () => { $('a1').onclick = menu; }); },
     m(d) { mpGaestModtag(d); },
     fejl(h) { MP = null; mpMenu(MP_FEJL[h] || MP_FEJL.net, kode); },
