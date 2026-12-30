@@ -214,5 +214,13 @@
     "farve": "#d6336c",
     "tilføjet": "2026-12-30",
     "kategori": "puslespil"
+  },
+  {
+    "id": "gadebandit",
+    "navn": "Gadebandit",
+    "tekst": "Byen set oppefra: gå og kør rundt i gaderne, stjæl biler, saml penge og bank politiet – men pas på efterlysningsstjernerne.",
+    "farve": "#2b2f38",
+    "tilføjet": "2026-12-30",
+    "kategori": "arkade"
   }
 ]
