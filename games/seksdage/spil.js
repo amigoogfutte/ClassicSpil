@@ -50,11 +50,11 @@ function maal() {
   const cx = ind.x + ind.w / 2, cy = ind.y + ind.h / 2; G.cx = cx; G.cy = cy;
   const rx = Math.min(ind.w / 2 - cw / 2 - 6, cw * 1.75), ry = Math.min(ind.h / 2 - ch / 2 - 6, ch * 1.45);
   G.bord = G.ry.map(([x, y]) => { const dx = (x - cx) / (ud.w / 2), dy = (y - cy) / (ud.h / 2), l = Math.hypot(dx, dy) || 1; return [cx + dx / l * rx, cy + dy / l * ry]; });
-  if (kab) { const kw = Math.min(cw * .82, (ind.w - 16) / 7.96, (ind.h - 30) / 4 / 1.43), k2 = kw * 1.43, step = kw * .58, rgab = Math.min(k2 * .16, (ind.h - 16 - 4 * k2) / 3), y0 = cy - (4 * k2 + 3 * rgab) / 2 + k2 / 2; G.kab = { s: kw / cw, kw, kh: k2, step, x: cx, y: i => y0 + i * (k2 + rgab) }; }
+  if (kab) { const kw = Math.min(cw * 1.15, (ind.w - 44) / 3, (ind.h - 34) / 4 / 1.43), k2 = kw * 1.43, gab = Math.min(18, (ind.w - 3 * kw) / 2 - 4), rgab = Math.min(k2 * .14, (ind.h - 16 - 4 * k2) / 3), y0 = cy - (4 * k2 + 3 * rgab) / 2 + k2 / 2; G.kab = { s: kw / cw, kw, kh: k2, gab, x: cx, y: i => y0 + i * (k2 + rgab) }; }
   $('status').style.top = (ud.y + ud.h + 3) + 'px'; $('pas').style.top = (H - haandH + (haandH - Math.max(sb, 8)) / 2 - 28) + 'px';
 }
 const SOEJLE = [3, 2, 0, 1]; // spar, hjerter, klør, ruder (rækker oppefra)
-const kabPlads = c => { const f = c / 13 | 0, v = c % 13, d = v === 12 ? -6 : v - 5; return [G.kab.x + d * G.kab.step, G.kab.y(SOEJLE.indexOf(f)), 10 + (d > 0 ? d : d)]; }; // 7 i midten, 8..konge til højre, 6..es til venstre
+const kabPlads = c => { const f = c / 13 | 0, v = c % 13, d = v === 12 ? -6 : v - 5; return [G.kab.x + Math.sign(d) * (G.kab.kw + G.kab.gab), G.kab.y(SOEJLE.indexOf(f)), 10 + Math.abs(d)]; }; // 7 i midten, 8..konge i bunke til højre, 6..es i bunke til venstre, stablet lige oven på hinanden
 
 function tegnBane() {
   const cv = $('bane'), d = Math.min(devicePixelRatio || 1, 2.5), x = cv.getContext('2d'); cv.width = G.W * d; cv.height = G.H * d; x.setTransform(d, 0, 0, d, 0, 0);
@@ -80,7 +80,7 @@ function tegnBane() {
   const g = x.createRadialGradient(G.cx, G.cy, 10, G.cx, G.cy, Math.max(G.ind.w, G.ind.h) * .65); g.addColorStop(0, '#2a7058'); g.addColorStop(1, '#174838');
   rr(G.ind, 0); x.fillStyle = g; x.fill(); x.strokeStyle = 'rgba(8,30,22,.6)'; x.lineWidth = 2; x.stroke();
   if (G.kab) {
-    for (let f = 0; f < 4; f++) { const c = f * 13 + 5, [kx, ky] = kabPlads(c), { kw, kh } = G.kab; x.save(); x.translate(kx, ky); x.strokeStyle = 'rgba(255,255,255,.4)'; x.lineWidth = 1.500; x.beginPath(); x.roundRect ? x.roundRect(-kw / 2, -kh / 2, kw, kh, kw * .09) : x.rect(-kw / 2, -kh / 2, kw, kh); x.stroke(); const m = kw * .5 / 20; x.scale(m, m); x.translate(-10, -10); x.fillStyle = 'rgba(255,255,255,.32)'; x.fill(new Path2D(FORM[f])); x.restore(); }
+    for (let f = 0; f < 4; f++) for (const c of [f * 13 + 4, f * 13 + 5, f * 13 + 6]) { const [kx, ky] = kabPlads(c), { kw, kh } = G.kab; x.save(); x.translate(kx, ky); x.strokeStyle = 'rgba(255,255,255,.4)'; x.lineWidth = 1.500; x.beginPath(); x.roundRect ? x.roundRect(-kw / 2, -kh / 2, kw, kh, kw * .09) : x.rect(-kw / 2, -kh / 2, kw, kh); x.stroke(); if (c % 13 === 5) { const m = kw * .5 / 20; x.scale(m, m); x.translate(-10, -10); x.fillStyle = 'rgba(255,255,255,.32)'; x.fill(new Path2D(FORM[f])); } x.restore(); }
   } else if (S && S.dag >= 0) { // omgangens nummer malet på gulvet
     x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `800 ${Math.min(150, G.ind.h * .36)}px Rytter,Arial Narrow,sans-serif`; x.fillStyle = 'rgba(255,255,255,.13)'; x.fillText(S.dag + 1, G.cx, G.cy);
   }
@@ -252,7 +252,7 @@ function dagSlut(ny) {
 }
 function forklar(d) {
   return ['Hvert stik, du tager, koster 2 point. Tag så få som muligt.', 'Hver klør i de stik, du tager, koster 2 point.', 'Hver dame i de stik, du tager, koster 5 point.', 'Tager du klør konge eller spar konge hjem, koster det 10 point for hver.', 'Kun omgangens allersidste stik tæller, og det koster 20 point.',
-    (S && S.syvere || VALG.syvere) === 'klar' ? "7'erne ligger klar. 7'erne ligger i midten: byg 8 og op til højre og 6 og ned til venstre, med esset lavest. Kan du ikke lægge, skal du melde pas, og det koster 5 point. Alle spiller, til de er af med kortene." : "Klør 7 starter. Læg 7'erne i midten, og byg 8 og op til højre og 6 og ned til venstre, med esset lavest. Kan du ikke lægge, skal du melde pas, og det koster 5 point. Alle spiller, til de er af med kortene."][d];
+    (S && S.syvere || VALG.syvere) === 'klar' ? "7'erne ligger klar. 7'erne ligger i midten: 8 og op lægges i bunken til højre og 6 og ned i bunken til venstre, med esset lavest. Kan du ikke lægge, skal du melde pas, og det koster 5 point. Alle spiller, til de er af med kortene." : "Klør 7 starter. Læg 7'erne i midten, 8 og op i bunken til højre og 6 og ned i bunken til venstre, med esset lavest. Kan du ikke lægge, skal du melde pas, og det koster 5 point. Alle spiller, til de er af med kortene."][d];
 }
 function nyDag() {
   const id = ++loeb; SD.giv(S); gem(); lavRyttere(); maal(); tegnBane(); top(); status(''); const h = S.hand; S.hand = h.map(() => []); visRyttere(); S.hand = h; dagIntro(id);
