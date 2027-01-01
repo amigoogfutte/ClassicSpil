@@ -116,7 +116,7 @@ function visHaand(lov) {
 function visKabale() { for (const c of S.set) { const e = kortEl(c, G.cx, G.cy, .4), [x, y, z] = kabPlads(c); e.style.zIndex = 2 + z; e.classList.remove('min', 'daempet'); e.tabIndex = -1; e.removeAttribute('role'); saet(e, x, y, 0, G.kab.s); } }
 function visBord() { bordet.forEach(({ p, c }) => { const [x, y] = G.bord[p], e = kortEl(c, G.ry[p][0], G.ry[p][1], .3); e.style.zIndex = 3 + Math.round(12 * klem((y - G.ind.y) / G.ind.h, 0, 1)); saet(e, x, y, ((c * 7) % 11) - 5, G.n > 5 ? .92 : 1); }); }
 function visAlt(lov) { visRyttere(); if (S.fase === 'spil') { if (S.dag === 5) visKabale(); else visBord(); visHaand(lov); } }
-function top() { const D = S && S.dag >= 0 ? DAGE[S.dag] : null; $('dag').innerHTML = D ? `<b>${D.navn}</b><span>${S.dag + 1}. omgang, ${D.tekst}</span>` : '<b>6-dagesløb</b><span></span>'; $('btav').style.display = S ? '' : 'none'; for (const e of $('dag').children) { e.style.fontSize = ''; let z = parseFloat(getComputedStyle(e).fontSize); while (e.scrollWidth > e.clientWidth && z > 12) e.style.fontSize = (z -= .5) + 'px'; } }
+function top() { const D = S && S.dag >= 0 ? DAGE[SD.regelNr(S)] : null; $('dag').innerHTML = D ? `<b>${D.navn}</b><span>${S.dag + 1}. omgang, ${D.tekst}</span>` : '<b>6-dagesløb</b><span></span>'; $('btav').style.display = S ? '' : 'none'; for (const e of $('dag').children) { e.style.fontSize = ''; let z = parseFloat(getComputedStyle(e).fontSize); while (e.scrollWidth > e.clientWidth && z > 12) e.style.fontSize = (z -= .5) + 'px'; } }
 function status(t, min) { $('status').textContent = t || ''; $('status').className = min ? 'min' : ''; }
 function flyv(p, t) { const e = document.createElement('div'); e.className = 'fl'; e.textContent = t; e.style.left = G.ry[p][0] + 'px'; e.style.top = (G.ry[p][1] < 110 ? G.ry[p][1] + 6 : G.ry[p][1] - 40) + 'px'; $('lag').appendChild(e); setTimeout(() => e.remove(), 1300); }
 function vent(ms) { return new Promise(r => { const t = setTimeout(f, ms); function f() { clearTimeout(t); venter = null; r(); } venter = f; }); }
@@ -216,7 +216,7 @@ async function koerDag(id) {
       status((navne[w] === 'Dig' ? 'Du' : navne[w]) + ' tager stikket' + (ev.stik.point ? ' og får ' + ev.stik.point + ' point' : ''));
       await vent(ev.stik.point ? 1250 : 950); if (id !== loeb) return;
       lyd.saml(); for (const x of bordet) { const k = els.get(x.c); els.delete(x.c); saet(k, G.ry[w][0], G.ry[w][1], 0, .12); k.style.opacity = 0; setTimeout(() => k.remove(), 330); }
-      bordet = []; venterStik = false; if (ev.foer) { status(S.dag === 3 ? 'Begge sorte konger er taget. Omgangen er slut' : S.dag === 2 ? 'Alle fire damer er taget. Omgangen er slut' : 'Alle klør er taget. Omgangen er slut'); for (const c2 of S.hand[0]) els.get(c2).classList.add('daempet'); await vent(1500); }
+      bordet = []; venterStik = false; if (ev.foer) { const rn = SD.regelNr(S); status(rn === 3 ? 'Begge sorte konger er taget. Omgangen er slut' : rn === 2 ? 'Alle fire damer er taget. Omgangen er slut' : 'Alle klør er taget. Omgangen er slut'); for (const c2 of S.hand[0]) els.get(c2).classList.add('daempet'); await vent(1500); }
       else await rigtigVent(170);
     } else {
       if (S.fase === 'spil') visAlt(); else { visRyttere(); visKabale(); }
@@ -229,7 +229,7 @@ async function koerDag(id) {
 function foerer() { const t = SD.totaler(S), m = Math.min(...t); return t.map(x => x === m); }
 function tavle() {
   const t = SD.totaler(S), F = S.tavle.length ? foerer() : t.map(() => false), igang = S.fase === 'spil';
-  return `<table><thead><tr><th></th>${navne.map((x, p) => `<th class="${F[p] ? 'foer' : ''}">${rytter(FARVER[p])}<div>${esc(x)}</div></th>`).join('')}</tr></thead><tbody>${DAGE.map((D, d) => { const r = S.tavle[d] || (igang && d === S.dag ? S.point : null); return `<tr class="${d === S.dag ? 'nu' : ''}"><td>${d + 1} ${D.kort}</td>${navne.map((_, p) => r ? `<td>${r[p]}</td>` : '<td class="tom"></td>').join('')}</tr>`; }).join('')}</tbody><tfoot><tr><td>I alt</td>${t.map((x, p) => `<td class="${F[p] ? 'foer' : ''}">${x + (igang ? S.point[p] : 0)}</td>`).join('')}</tr></tfoot></table>`;
+  return `<table><thead><tr><th></th>${navne.map((x, p) => `<th class="${F[p] ? 'foer' : ''}">${rytter(FARVER[p])}<div>${esc(x)}</div></th>`).join('')}</tr></thead><tbody>${SD.raek(S).map((nr, d) => { const D = DAGE[nr], r = S.tavle[d] || (igang && d === S.dag ? S.point : null); return `<tr class="${d === S.dag ? 'nu' : ''}"><td>${d + 1} ${D.kort}</td>${navne.map((_, p) => r ? `<td>${r[p]}</td>` : '<td class="tom"></td>').join('')}</tr>`; }).join('')}</tbody><tfoot><tr><td>I alt</td>${t.map((x, p) => `<td class="${F[p] ? 'foer' : ''}">${x + (igang ? S.point[p] : 0)}</td>`).join('')}</tr></tfoot></table>`;
 }
 let arkLuk = null;
 function ark(h, bind, luk) { $('arkb').innerHTML = h; $('arkb').scrollTop = 0; $('ark').classList.add('on'); arkLuk = luk || null; if (bind) bind(); const b = $('arkb').querySelector('.go,.ned'); if (b) b.focus({ preventScroll: true, focusVisible: false }); }
@@ -250,7 +250,7 @@ function dagSlut(ny) {
   const d = S.tavle[S.dag], m = Math.max(...d), vaerst = navne.filter((_, p) => d[p] === m);
   ark(`<h2>${S.dag + 1}. omgang er slut</h2><p>${esc(stor(og(v.map(du))))} fører med ${Math.min(...t)} point. ${esc(stor(og(vaerst.map(du))))} fik flest i omgangen: ${m}.</p>${tavle()}${gaest ? '<button class="go" disabled>Venter på værten …</button>' : `<button class="go" id="a1">Videre til ${S.dag + 2}. omgang</button>`}`, () => { if ($('a1')) $('a1').onclick = () => { audio(); nyDag(); }; });
 }
-function forklar(d) {
+function forklar(d) { // d er reglens nummer, ikke omgangens
   return ['Hvert stik, du tager, koster 2 point. Tag så få som muligt.', 'Hver klør i de stik, du tager, koster 2 point.', 'Hver dame i de stik, du tager, koster 5 point.', 'Tager du klør konge eller spar konge hjem, koster det 10 point for hver.', 'Kun omgangens allersidste stik tæller, og det koster 20 point.',
     (S && S.syvere || VALG.syvere) === 'klar' ? "7'erne ligger klar. 7'erne ligger i midten: 8 og op lægges i bunken til højre og 6 og ned i bunken til venstre, med esset lavest. Kan du ikke lægge, skal du melde pas, og det koster 5 point. Alle spiller, til de er af med kortene." : "Klør 7 starter. Læg 7'erne i midten, 8 og op i bunken til højre og 6 og ned i bunken til venstre, med esset lavest. Kan du ikke lægge, skal du melde pas, og det koster 5 point. Alle spiller, til de er af med kortene."][d];
 }
@@ -259,7 +259,7 @@ function nyDag() {
 }
 function dagIntro(id) {
   if (MP && MP.vaert) { MP.faseUi = 'intro'; mpSendGaester('intro'); }
-  ark(`<h2>${S.dag + 1}. omgang: ${DAGE[S.dag].navn}</h2><p>${forklar(S.dag)}</p><button class="go" id="a1">Start ${S.dag + 1}. omgang</button>`, () => { $('a1').onclick = async () => { audio(); lukArk(); lyd.start(); if (MP && MP.vaert) { MP.faseUi = 'spil'; mpSendGaester('startdag'); } await givKort(id); if (id === loeb) koerDag(id); }; });
+  ark(`<h2>${S.dag + 1}. omgang: ${DAGE[SD.regelNr(S)].navn}</h2><p>${forklar(SD.regelNr(S))}</p><button class="go" id="a1">Start ${S.dag + 1}. omgang</button>`, () => { $('a1').onclick = async () => { audio(); lukArk(); lyd.start(); if (MP && MP.vaert) { MP.faseUi = 'spil'; mpSendGaester('startdag'); } await givKort(id); if (id === loeb) koerDag(id); }; });
 }
 function nytLoeb() {
   audio();
@@ -285,7 +285,7 @@ function menu() {
 const udTekst = n => SD.UD[n].length ? stor(og(SD.UD[n].map(navn))) + ' er taget ud' : 'Alle 52 kort er med';
 const kortTekst = n => `${udTekst(n)}. ${(52 - SD.UD[n].length) / n} kort til hver.`;
 function regler(tilbage) {
-  ark(`<h2>Regler</h2><p>Alle får lige mange kort. Du skal bekende kulør, hvis du kan. Der er ingen trumf, kongen er højest og esset lavest, og højeste kort i den farve, der blev spillet ud, tager stikket.</p><ul class="regl">${DAGE.map((_, d) => `<li><b>${d + 1}. omgang</b><span>${forklar(d)}</span></li>`).join('')}</ul><h3>Kort der tages ud</h3><p>Det er altid de lavest mulige kort og aldrig kort, der giver point. Derfor bliver alle klør i spillet.</p><ul class="regl">${[3, 4, 5, 6, 7].map(n => `<li><b>${n} spillere</b><span>${kortTekst(n)}</span></li>`).join('')}</ul><p style="margin-top:12px">Når der ikke er flere strafpoint at hente i 2., 3. og 4. omgang, slutter omgangen med det samme.</p><p>Tryk på banen for at springe ventetid over.</p><button class="ned" id="a1">Tilbage</button>`, () => { $('a1').onclick = tilbage; }, tilbage);
+  ark(`<h2>Regler</h2><p>Alle får lige mange kort. Du skal bekende kulør, hvis du kan. Der er ingen trumf, kongen er højest og esset lavest, og højeste kort i den farve, der blev spillet ud, tager stikket.</p><ul class="regl">${SD.RAEK.map((nr, d) => `<li><b>${d + 1}. omgang</b><span>${forklar(nr)}</span></li>`).join('')}</ul><h3>Kort der tages ud</h3><p>Det er altid de lavest mulige kort og aldrig kort, der giver point. Derfor bliver alle klør i spillet.</p><ul class="regl">${[3, 4, 5, 6, 7].map(n => `<li><b>${n} spillere</b><span>${kortTekst(n)}</span></li>`).join('')}</ul><p style="margin-top:12px">Når der ikke er flere strafpoint at hente i 2., 3. og 4. omgang, slutter omgangen med det samme.</p><p>Tryk på banen for at springe ventetid over.</p><button class="ned" id="a1">Tilbage</button>`, () => { $('a1').onclick = tilbage; }, tilbage);
 }
 
 
@@ -397,7 +397,7 @@ async function mpGaestModtag(d) {
   if (d.t === 'intro') {
     MP.faseUi = 'intro'; stop(); bordet = []; venterStik = false;
     lavRyttere(); maal(); tegnBane(); top(); visRyttere();
-    ark(`<h2>${S.dag + 1}. omgang: ${DAGE[S.dag].navn}</h2><p>${forklar(S.dag)}</p><button class="go" disabled>Venter på værten …</button>`, null);
+    ark(`<h2>${S.dag + 1}. omgang: ${DAGE[SD.regelNr(S)].navn}</h2><p>${forklar(SD.regelNr(S))}</p><button class="go" disabled>Venter på værten …</button>`, null);
     return;
   }
   if (d.t === 'startdag') {
