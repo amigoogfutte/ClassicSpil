@@ -1,8 +1,8 @@
-/* Pip! – spillets gang, menuer og spil fra hver sin telefon. Værtens telefon regner spillet ud og sender hver spiller præcis det, han må se. */
+/* Uni – spillets gang, menuer og spil fra hver sin telefon. Værtens telefon regner spillet ud og sender hver spiller præcis det, han må se. */
 (function () {
 'use strict';
-const $ = id => document.getElementById(id), R = PipRegler, K = PipKort, L = PipLyd, B = PipBord, esc = B.esc;
-const LS = { get(k, d) { try { const v = localStorage.getItem('pip.' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('pip.' + k, JSON.stringify(v)); } catch (e) {} }, del(k) { try { localStorage.removeItem('pip.' + k); } catch (e) {} } };
+const $ = id => document.getElementById(id), R = UniRegler, K = UniKort, L = UniLyd, B = UniBord, esc = B.esc;
+const LS = { get(k, d) { try { const v = localStorage.getItem('uni.' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('uni.' + k, JSON.stringify(v)); } catch (e) {} }, del(k) { try { localStorage.removeItem('uni.' + k); } catch (e) {} } };
 const VALG = Object.assign({ mod: 3, niv: 1, maal: 0, stabl: false, til: false, byt: false, frit: false, lyd: true }, LS.get('valg', {}));
 let stat = LS.get('stat', { spil: 0, vundet: 0 });
 const NAVNE = ['Egon', 'Gerda', 'Bent', 'Karla', 'Verner', 'Ditte', 'Aksel'];
@@ -15,19 +15,19 @@ let S = null, saeder = [], loeb = 0, venter = null, MP = null;
 const vaert = () => !MP || MP.vaert;
 
 // ---------- værten styrer spillet ----------
-function pakke(i, ev, ekstra) { const n = saeder.length; return Object.assign({ v: R.set(S, i), ev: R.setEv(S, ev.filter(e => e.e !== 'klarpip' || e.p === i), i), navne: saeder.map((_, k) => saeder[(i + k) % n].navn), huer: saeder.map((_, k) => (i + k) % n) }, ekstra); }
+function pakke(i, ev, ekstra) { const n = saeder.length; return Object.assign({ v: R.set(S, i), ev: R.setEv(S, ev.filter(e => e.e !== 'klaruni' || e.p === i), i), navne: saeder.map((_, k) => saeder[(i + k) % n].navn), huer: saeder.map((_, k) => (i + k) % n) }, ekstra); }
 function ud(ev, ekstra) {
   saeder.forEach((s, i) => { if (i && s.menneske && s.id !== undefined && !s.vaek) Net.send(Object.assign({ t: 'v' }, pakke(i, ev, ekstra)), s.id); });
   B.modtag(pakke(0, ev, ekstra)); if (!MP) { if (S.fase === 'slut' && R.faerdig(S)) LS.del('spil'); else LS.set('spil', { S, navne: saeder.map(s => s.navn), niv: VALG.niv }); }
 }
 function handling(i, a) { // fra en spiller, også når det ikke er hans tur
   if (!S || !a) return;
-  if (a.a === 'pip') { const ev = R.sigPip(S, i); if (ev) ud(ev); return; }
+  if (a.a === 'uni') { const ev = R.sigUni(S, i); if (ev) ud(ev); return; }
   if (a.a === 'fang') { const ev = R.fang(S, i); if (ev) ud(ev); return; }
   if (venter && venter.p === i && S.tur === i) { const r = venter.res; venter = null; r(a); } else if (i) gensend(i);
 }
 function gensend(i) { const s = saeder[i]; if (s && s.id !== undefined) Net.send(Object.assign({ t: 'v' }, pakke(i, [], { igen: true })), s.id); }
-function opdag(id) { // computeren kan også opdage, at nogen glemte at sige pip
+function opdag(id) { // computeren kan også opdage, at nogen glemte at sige uni
   const p = S.saarbar; if (p < 0) return; const nr = S.smid.length;
   for (let q = 0; q < S.n; q++) if (q !== p && !saeder[q].menneske && Math.random() < R.OPDAGER[VALG.niv]) { setTimeout(() => { if (id !== loeb || !S || S.saarbar !== p || S.smid.length !== nr) return; const ev = R.fang(S, q); if (ev) ud(ev); }, 2100 + Math.random() * 1300); return; }
 }
@@ -39,7 +39,7 @@ async function gang() {
     else {
       await B.ro(); if (id !== loeb) return; const fase = S.fase;
       await vent(S.saarbar >= 0 ? 3500 : fase === 'trukket' ? 420 : 520 + Math.random() * 480); if (id !== loeb) return; await B.ro(); if (id !== loeb) return; if (S.tur !== p || S.fase !== fase || s.menneske) continue;
-      a = R.vaelg(S, p, VALG.niv); if (a.a === 'laeg' && S.hand[p].length === 2 && Math.random() > R.GLEMMER[VALG.niv]) R.sigPip(S, p);
+      a = R.vaelg(S, p, VALG.niv); if (a.a === 'laeg' && S.hand[p].length === 2 && Math.random() > R.GLEMMER[VALG.niv]) R.sigUni(S, p);
     }
     const ev = R.goer(S, p, a); if (!ev) { if (p) gensend(p); else B.modtag(pakke(0, [], { igen: true })); continue; }
     ud(ev); opdag(id); if (!MP) await B.ro();
@@ -65,10 +65,10 @@ const hrTekst = () => { const n = HUSREGLER.filter(h => VALG[h[0]]).length; retu
 function husregler(tilbage) {
   ark(`<h2>Husregler</h2><p>Slå dem til, I plejer at spille med.</p>${HUSREGLER.map(([k, t, u]) => `<button class="hr" role="switch" data-h="${k}" aria-checked="${!!VALG[k]}"><span><b>${t}</b><small>${u}</small></span><span class="kn"></span></button>`).join('')}<button class="go" id="a1">Færdig</button>`, () => { $('arkb').querySelectorAll('.hr').forEach(b => b.onclick = () => { const k = b.dataset.h; VALG[k] = !VALG[k]; gemValg(); b.setAttribute('aria-checked', VALG[k]); }); $('a1').onclick = tilbage; }, tilbage);
 }
-const HOVED = `<div class="hoved"><h1>Pip!</h1><div class="fire">${[0, 1, 2, 3].map(f => `<svg viewBox="10 26 80 100" aria-hidden="true">${K.FUGL[f]()}</svg>`).join('')}</div></div>`;
+const HOVED = `<div class="hoved"><h1>Uni</h1><div class="fire">${[0, 1, 2, 3].map(f => `<svg viewBox="10 26 80 100" aria-hidden="true">${K.FUGL[f]()}</svg>`).join('')}</div></div>`;
 function menu() {
   if (MP) { try { Net.farvel(); } catch (e) {} MP = null; } loeb++; venter = null; S = null; saeder = []; B.nulstil(); titel(); const g = LS.get('spil', null), har = g && g.S && g.S.hand;
-  ark(`${HOVED}<p>Læg et kort med samme farve eller samme tegn. Kom først af med dem alle, og husk at sige pip, når du kun har ét tilbage.</p>${har ? `<button class="go" id="a0">Fortsæt spillet</button>` : ''}
+  ark(`${HOVED}<p>Læg et kort med samme farve eller samme tegn. Kom først af med dem alle, og husk at sige uni, når du kun har ét tilbage.</p>${har ? `<button class="go" id="a0">Fortsæt spillet</button>` : ''}
 <div class="lab">Modspillere</div>${seg('mod', [1, 2, 3, 4, 5, 6, 7].map(x => [x, x]))}<div class="lab">Computeren spiller</div>${seg('niv', [[0, 'Let'], [1, 'Mellem'], [2, 'Svært']])}<div class="lab">Spil til</div>${seg('maal', MAAL)}
 <button class="${har ? 'ned' : 'go'}" id="a1">${har ? 'Start et nyt spil' : 'Start spillet'}</button><button class="ned" id="a3">Spil fra hver jeres telefon</button><div class="to"><button class="ned" id="a4">${hrTekst()}</button><button class="ned" id="a2">Regler</button></div>${stat.spil ? `<div class="not" style="text-align:center;margin-top:14px">Du har vundet ${stat.vundet} af ${stat.spil} spil mod computeren.</div>` : ''}`, () => { bindSeg(); if (har) $('a0').onclick = () => fortsaet(g); $('a1').onclick = alene; $('a2').onclick = () => visRegler(menu); $('a3').onclick = () => mpMenu(); $('a4').onclick = () => husregler(menu); });
 }
@@ -76,7 +76,7 @@ function visRegler(tilbage) {
   const r = (c, t, u) => `<li>${K.forside(c)}<span><b>${t}</b>${u}</span></li>`, H = HUSREGLER.filter(h => VALG[h[0]]);
   ark(`<h2>Regler</h2><p>Alle får 7 kort. Når det er din tur, lægger du et kort, der har samme farve eller samme tal eller tegn som det øverste. Passer intet, trækker du ét kort. Passer det, må du lægge det med det samme.</p><p>Ringen om kortene viser, hvilken farve der gælder, og pilene viser, hvilken vej turen går.</p>
 <h3>De særlige kort</h3><ul class="rk">${r(10, 'Katten', 'Den næste bliver skræmt væk og springes over.')}${r(36, 'Vejrhanen', 'Vinden vender, og turen går den anden vej. Er I kun to, får du en tur til.')}${r(62, 'To æg', 'Den næste trækker 2 kort og springes over.')}${r(100, 'Påfuglen', 'Kan lægges på alt. Du vælger farven.')}${r(104, 'Gøgen', `Du vælger farven, og den næste trækker 4 kort og springes over. ${VALG.frit ? 'Den må altid lægges.' : 'Må kun lægges, når du ikke har et kort i den farve, der gælder.'}`)}</ul>
-<h3>Husk at sige pip</h3><p>Tryk på ægget, når du lægger dit næstsidste kort. Glemmer du det, kan de andre fange dig, indtil den næste har haft sin tur. Så trækker du 2 kort.</p>
+<h3>Husk at sige uni</h3><p>Tryk på Uni-firkanten, når du lægger dit næstsidste kort. Glemmer du det, kan de andre fange dig, indtil den næste har haft sin tur. Så trækker du 2 kort.</p>
 <h3>Point</h3><p>Den, der først er af med kortene, vinder runden og får point for de kort, de andre sidder med: tallene tæller det, der står på dem, katten, vejrhanen og to æg tæller 20, og påfuglen og gøgen tæller 50.</p>${H.length ? `<h3>Jeres husregler</h3>${H.map(h => `<p><b>${h[1]}.</b> ${h[2].split(' Ellers ')[0]}</p>`).join('')}` : ''}<button class="ned" id="a1">Tilbage</button>`, () => { $('a1').onclick = tilbage; }, tilbage);
 }
 function resultat(v, navne, huer) { // efter en runde; tegnes ens hos vært og gæster
@@ -123,11 +123,11 @@ function lobby() {
   const n = saeder.length, her = saeder.filter(s => !s.vaek).length; MP.fase = 'lobby'; MP.antal = Math.max(2, n, Math.min(8, MP.antal));
   saeder.forEach((s, i) => { if (i && !s.vaek) Net.send({ t: 'lobby', kode: MP.kode, navne: saeder.map(x => x.navn), antal: MP.antal }, s.id); });
   if (MP.iRegler) return;
-  ark(`<h2>Rummet er klar</h2><p>Del linket, eller sig koden højt. De andre åbner Pip! og trykker »Spil fra hver jeres telefon«.</p><div class="kodestor">${esc(MP.kode)}</div><button class="ned" id="a5">Del invitation</button>
+  ark(`<h2>Rummet er klar</h2><p>Del linket, eller sig koden højt. De andre åbner Uni og trykker »Spil fra hver jeres telefon«.</p><div class="kodestor">${esc(MP.kode)}</div><button class="ned" id="a5">Del invitation</button>
 <div class="lab">Med i rummet</div>${liste(saeder.map(s => s.navn))}<div class="lab">Spillere i alt</div><div class="seg" id="ant">${[2, 3, 4, 5, 6, 7, 8].map(x => `<button data-v="${x}" class="${MP.antal === x ? 'on' : ''}" ${x < n ? 'disabled style="opacity:.3"' : ''}>${x}</button>`).join('')}</div><div class="not">${MP.antal > n ? (MP.antal - n === 1 ? 'Computeren spiller på den sidste plads.' : `Computeren spiller på ${MP.antal - n} pladser.`) : 'Ingen computer med.'}</div>
 <div class="lab">Spil til</div>${seg('maal', MAAL)}<button class="ned" id="a4">${hrTekst()}</button><button class="go" id="a1" ${her < 2 ? 'disabled' : ''}>${her < 2 ? 'Venter på mindst én mere …' : 'Start spillet'}</button><button class="ned" id="a2">Luk rummet</button>`, () => {
     bindSeg(); $('ant').onclick = e => { const b = e.target.closest('[data-v]'); if (b && !b.disabled) { MP.antal = +b.dataset.v; const y = $('arkb').scrollTop; lobby(); $('arkb').scrollTop = y; } }; $('a1').onclick = mpStart; $('a2').onclick = menu; $('a4').onclick = () => { MP.iRegler = true; husregler(() => { MP.iRegler = false; lobby(); }); };
-    $('a5').onclick = async () => { const url = Net.link(); try { if (navigator.share) await navigator.share({ title: 'Pip!', text: 'Spil Pip! med mig. Koden er ' + MP.kode, url }); else { await navigator.clipboard.writeText(url); $('a5').textContent = 'Linket er kopieret'; } } catch (e) {} };
+    $('a5').onclick = async () => { const url = Net.link(); try { if (navigator.share) await navigator.share({ title: 'Uni', text: 'Spil Uni med mig. Koden er ' + MP.kode, url }); else { await navigator.clipboard.writeText(url); $('a5').textContent = 'Linket er kopieret'; } } catch (e) {} };
   });
 }
 function mpStart() {
@@ -150,15 +150,15 @@ function gaaInd(kode) {
 
 // ---------- start ----------
 function visLyd() { L.paa = VALG.lyd; $('blyd').innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.500H7.500L12 5.500V18.500L7.500 14.500H4Z" fill="currentColor"/>${VALG.lyd ? '<path d="M15.500 9Q17.500 12 15.500 15M18 6.500Q22 12 18 17.500"/>' : '<path d="M16 9.500L21 14.500M21 9.500L16 14.500"/>'}</svg>`; $('blyd').setAttribute('aria-label', VALG.lyd ? 'Slå lyd fra' : 'Slå lyd til'); }
-$('blyd').onclick = () => { VALG.lyd = !VALG.lyd; gemValg(); visLyd(); L.vaek(); L.pip(); };
+$('blyd').onclick = () => { VALG.lyd = !VALG.lyd; gemValg(); visLyd(); L.vaek(); L.uni(); };
 $('bmen').onclick = () => {
   if ($('ark').classList.contains('on') || !B.V) return; const mp = !!MP;
-  ark(`<h2>Menu</h2><button class="go" id="a1">Spil videre</button><button class="ned" id="a2">Regler</button><button class="ned" id="a3">${mp ? (MP.vaert ? 'Luk spillet for alle' : 'Forlad spillet') : 'Til forsiden af Pip!'}</button><div class="not" style="text-align:center">${mp ? (MP.vaert ? '' : 'Går du, spiller computeren videre for dig.') : 'Spillet gemmes, så du kan fortsætte senere.'}</div>`, () => { const tilbage = () => { lukArk(); if (B.V && B.V.fase === 'slut' && !B.iGang) resultat.igen(); }; $('a1').onclick = tilbage; $('a2').onclick = () => visRegler(tilbage); $('a3').onclick = menu; arkLuk = tilbage; }, lukArk);
+  ark(`<h2>Menu</h2><button class="go" id="a1">Spil videre</button><button class="ned" id="a2">Regler</button><button class="ned" id="a3">${mp ? (MP.vaert ? 'Luk spillet for alle' : 'Forlad spillet') : 'Til forsiden af Uni'}</button><div class="not" style="text-align:center">${mp ? (MP.vaert ? '' : 'Går du, spiller computeren videre for dig.') : 'Spillet gemmes, så du kan fortsætte senere.'}</div>`, () => { const tilbage = () => { lukArk(); if (B.V && B.V.fase === 'slut' && !B.iGang) resultat.igen(); }; $('a1').onclick = tilbage; $('a2').onclick = () => visRegler(tilbage); $('a3').onclick = menu; arkLuk = tilbage; }, lukArk);
 };
 window.LUK = { pause: () => !MP, tekst: () => MP ? (MP.vaert ? 'Så lukker spillet for alle.' : MP.fase === 'spil' ? 'Så spiller computeren videre for dig.' : '') : S ? 'Spillet gemmes, så du kan fortsætte senere.' : '', foer: () => { if (MP) try { Net.farvel(); } catch (e) {} } };
 B.start(a => { if (vaert()) handling(0, a); else Net.send({ t: 'h', a }); }, (v, n, h) => { resultat.igen = () => resultat(v, n, h); resultat(v, n, h); });
 visLyd(); menu(); try { const k = Net.fraLink(); if (k) gaaInd(k); } catch (e) {}
-if (document.fonts && document.fonts.load) Promise.all([document.fonts.load('800 20px Pip'), document.fonts.load('600 20px Pip')]).then(() => B.tegn()).catch(() => {});
+if (document.fonts && document.fonts.load) Promise.all([document.fonts.load('800 20px Uni'), document.fonts.load('600 20px Uni')]).then(() => B.tegn()).catch(() => {});
 try { if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('../../sw.js', { scope: '../../' }).catch(() => {}); } catch (e) {}
-window.__pip = { get S() { return S; }, saetS(s) { S = s; }, get MP() { return MP; }, get saeder() { return saeder; }, VALG, get venter() { return !!venter; }, handling, ud, pakke, gang, R, B };
+window.__uni = { get S() { return S; }, saetS(s) { S = s; }, get MP() { return MP; }, get saeder() { return saeder; }, VALG, get venter() { return !!venter; }, handling, ud, pakke, gang, R, B };
 })();

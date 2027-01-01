@@ -1,4 +1,4 @@
-/* Pip! – reglerne. Ren logik uden skærm, så den kan køre hos værten og testes alene.
+/* Uni – reglerne. Ren logik uden skærm, så den kan køre hos værten og testes alene.
    Kort er tal 0-107. farve: 0 rød, 1 gul, 2 grøn, 3 blå, 4 uden farve.
    værdi: 0-9 tal, 10 katten (spring over), 11 vejrhanen (vend), 12 to æg (+2), 13 påfuglen (vælg farve), 14 gøgen (+4 og vælg farve) */
 (function (G) {
@@ -11,12 +11,12 @@ const START = 7;
 
 function bland(a, rng) { for (let i = a.length - 1; i > 0; i--) { const j = rng() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function nytSpil(n, regler, rng) {
-  return { n, regler: Object.assign({}, STANDARD, regler), hand: [], bunke: [], smid: [], farve: 0, retning: 1, tur: 0, giver: (rng || Math.random)() * n | 0, fase: 'slut', trukket: null, straf: 0, strafV: 0, pip: [], saarbar: -1, point: Array(n).fill(0), sejre: Array(n).fill(0), mangler: [], runde: 0, vinder: -1 };
+  return { n, regler: Object.assign({}, STANDARD, regler), hand: [], bunke: [], smid: [], farve: 0, retning: 1, tur: 0, giver: (rng || Math.random)() * n | 0, fase: 'slut', trukket: null, straf: 0, strafV: 0, uni: [], saarbar: -1, point: Array(n).fill(0), sejre: Array(n).fill(0), mangler: [], runde: 0, vinder: -1 };
 }
 function giv(S, rng) {
   rng = rng || Math.random; const n = S.n;
   S.runde++; S.giver = (S.giver + 1) % n; S.retning = 1; S.straf = 0; S.strafV = 0; S.trukket = null; S.saarbar = -1; S.vinder = -1; S.fase = 'tur';
-  S.pip = Array(n).fill(false); S.mangler = Array.from({ length: n }, () => [0, 0, 0, 0]);
+  S.uni = Array(n).fill(false); S.mangler = Array.from({ length: n }, () => [0, 0, 0, 0]);
   S.bunke = bland(Array.from({ length: 108 }, (_, i) => i), rng); S.hand = Array.from({ length: n }, () => S.bunke.splice(-START));
   let i = S.bunke.length - 1; while (vaerdi(S.bunke[i]) > 9) i--; // første kort er altid et tal
   S.smid = S.bunke.splice(i, 1); S.farve = farve(S.smid[0]); S.tur = (S.giver + 1) % n;
@@ -40,7 +40,7 @@ function tag(S, p, k, rng) { // flyt k kort fra bunken til hånden; blander de l
     if (!S.bunke.length) { if (S.smid.length < 2) break; const t = S.smid.pop(); S.bunke = bland(S.smid, rng || Math.random); S.smid = [t]; blandet = true; }
     ids.push(S.bunke.pop());
   }
-  S.hand[p].push(...ids); if (S.hand[p].length !== 1) S.pip[p] = false;
+  S.hand[p].push(...ids); if (S.hand[p].length !== 1) S.uni[p] = false;
   return { ids, blandet };
 }
 function traekEv(S, ev, p, k, hvorfor, rng) { const r = tag(S, p, k, rng); if (r.blandet) ev.push({ e: 'bland' }); ev.push({ e: 'traek', p, k: r.ids.length, ids: r.ids, hvorfor }); return r.ids; }
@@ -73,7 +73,7 @@ function goer(S, p, a, rng) {
   if (bytter && !(med >= 0 && med < n && med !== p && med === (med | 0))) return null;
   S.saarbar = -1; h.splice(i, 1); S.smid.push(c); S.farve = f < 4 ? f : a.farve; S.fase = 'tur'; S.trukket = null; S.mangler[p][S.farve] = 0;
   ev.push({ e: 'laeg', p, c, farve: S.farve, igen: h.length });
-  if (h.length === 1) { if (S.pip[p]) ev.push({ e: 'pip', p }); else S.saarbar = p; } else S.pip[p] = false;
+  if (h.length === 1) { if (S.uni[p]) ev.push({ e: 'uni', p }); else S.saarbar = p; } else S.uni[p] = false;
   let spring = 1;
   if (v === 10) { ev.push({ e: 'spring', p: naeste(S, p) }); spring = 2; }
   else if (v === 11) { S.retning *= -1; ev.push({ e: 'vend', r: S.retning }); if (n === 2) { ev.push({ e: 'spring', p: naeste(S, p) }); spring = 2; } }
@@ -86,15 +86,15 @@ function goer(S, p, a, rng) {
   if (R.byt && (v === 7 || v === 0)) {
     if (v === 7) { [S.hand[p], S.hand[med]] = [S.hand[med], S.hand[p]];[S.mangler[p], S.mangler[med]] = [S.mangler[med], S.mangler[p]]; ev.push({ e: 'byt', p, med }); }
     else { const g = S.hand.slice(), m = S.mangler.slice(); for (let q = 0; q < n; q++) { S.hand[naeste(S, q)] = g[q]; S.mangler[naeste(S, q)] = m[q]; } ev.push({ e: 'rundt', r: S.retning }); }
-    S.saarbar = -1; for (let q = 0; q < n; q++) S.pip[q] = S.hand[q].length === 1; // ingen kan fanges for et kort, de har fået af andre
+    S.saarbar = -1; for (let q = 0; q < n; q++) S.uni[q] = S.hand[q].length === 1; // ingen kan fanges for et kort, de har fået af andre
   }
   videre(S, spring); return ev;
 }
-/* Sig "Pip!": før man lægger sit næstsidste kort, eller bagefter, hvis ingen nåede at opdage det */
-function sigPip(S, p) {
-  if (S.fase === 'slut' || S.pip[p]) return null; const k = S.hand[p].length;
-  if (k === 1) { S.pip[p] = true; if (S.saarbar === p) S.saarbar = -1; return [{ e: 'pip', p }]; }
-  if (k === 2 && S.tur === p) { S.pip[p] = true; return [{ e: 'klarpip', p }]; }
+/* Sig "Uni!": før man lægger sit næstsidste kort, eller bagefter, hvis ingen nåede at opdage det */
+function sigUni(S, p) {
+  if (S.fase === 'slut' || S.uni[p]) return null; const k = S.hand[p].length;
+  if (k === 1) { S.uni[p] = true; if (S.saarbar === p) S.saarbar = -1; return [{ e: 'uni', p }]; }
+  if (k === 2 && S.tur === p) { S.uni[p] = true; return [{ e: 'klaruni', p }]; }
   return null;
 }
 function fang(S, af, rng) {
@@ -131,7 +131,7 @@ const GLEMMER = [.35, .17, .05], OPDAGER = [.3, .55, .85];
 const rot = (S, mig, p) => p < 0 ? p : (p - mig + S.n) % S.n;
 function set(S, mig) {
   const r = a => a.map((_, i) => a[(mig + i) % S.n]), slutter = S.fase === 'slut';
-  return { n: S.n, regler: S.regler, h: (S.hand[mig] || []).slice(), antal: r(S.hand.map(x => x.length)), aabne: slutter ? r(S.hand.map(x => x.slice())) : null, top: top(S), under: S.smid.slice(-4, -1), farve: S.farve, retning: S.retning, tur: rot(S, mig, S.tur), fase: S.fase, trukket: S.tur === mig ? S.trukket : null, straf: S.straf, strafV: S.strafV, pip: r(S.pip), saarbar: rot(S, mig, S.saarbar), point: r(S.point), sejre: r(S.sejre), bunke: S.bunke.length, runde: S.runde, vinder: rot(S, mig, S.vinder) };
+  return { n: S.n, regler: S.regler, h: (S.hand[mig] || []).slice(), antal: r(S.hand.map(x => x.length)), aabne: slutter ? r(S.hand.map(x => x.slice())) : null, top: top(S), under: S.smid.slice(-4, -1), farve: S.farve, retning: S.retning, tur: rot(S, mig, S.tur), fase: S.fase, trukket: S.tur === mig ? S.trukket : null, straf: S.straf, strafV: S.strafV, uni: r(S.uni), saarbar: rot(S, mig, S.saarbar), point: r(S.point), sejre: r(S.sejre), bunke: S.bunke.length, runde: S.runde, vinder: rot(S, mig, S.vinder) };
 }
 function setEv(S, ev, mig) {
   return ev.map(e => { const o = Object.assign({}, e); for (const k of ['p', 'med', 'af']) if (o[k] !== undefined) o[k] = rot(S, mig, o[k]); if (o.e === 'traek' && o.p !== 0) delete o.ids; return o; });
@@ -139,5 +139,5 @@ function setEv(S, ev, mig) {
 /* hvad en skærm må gøre, regnet ud af det, den selv kan se */
 const fraSet = v => ({ n: v.n, regler: v.regler, hand: [v.h], smid: [v.top], farve: v.farve, fase: v.fase, trukket: v.trukket, straf: v.straf, strafV: v.strafV });
 const faerdig = S => S.fase === 'slut' && (!S.regler.maal || S.point[S.vinder] >= S.regler.maal);
-G.PipRegler = { farve, vaerdi, point, STANDARD, nytSpil, giv, top, naeste, nej, lovlige, goer, sigPip, fang, vaelg, set, setEv, fraSet, faerdig, GLEMMER, OPDAGER };
+G.UniRegler = { farve, vaerdi, point, STANDARD, nytSpil, giv, top, naeste, nej, lovlige, goer, sigUni, fang, vaelg, set, setEv, fraSet, faerdig, GLEMMER, OPDAGER };
 })(typeof window === 'undefined' ? globalThis : window);

@@ -224,9 +224,9 @@
     "kategori": "arkade"
   },
   {
-    "id": "pip",
-    "navn": "Pip!",
-    "tekst": "Læg samme farve eller samme tal, og kom først af med kortene – men husk at sige pip, når du kun har ét tilbage. Pas på katten og gøgen. Mod computeren eller fra hver jeres telefon, op til 8 spillere.",
+    "id": "uni",
+    "navn": "Uni",
+    "tekst": "Læg samme farve eller samme tal, og kom først af med kortene – men husk at sige uni, når du kun har ét tilbage. Pas på katten og gøgen. Mod computeren eller fra hver jeres telefon, op til 8 spillere.",
     "farve": "#3b2a57",
     "tilføjet": "2027-01-01",
     "kategori": "kortspil"

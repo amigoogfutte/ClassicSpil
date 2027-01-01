@@ -1,8 +1,8 @@
-/* Pip! – bordet: viser spillet set fra ens egen plads. Værten, gæsterne og den, der spiller alene, bruger alle det samme bord.
+/* Uni – bordet: viser spillet set fra ens egen plads. Værten, gæsterne og den, der spiller alene, bruger alle det samme bord.
    Bordet får beskeder { v: hvordan spillet ser ud, ev: hvad der lige er sket } og sender handlinger tilbage. */
 (function (Y) {
 'use strict';
-const $ = id => document.getElementById(id), R = PipRegler, K = PipKort, L = PipLyd, { farve, vaerdi } = R;
+const $ = id => document.getElementById(id), R = UniRegler, K = UniKort, L = UniLyd, { farve, vaerdi } = R;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const klem = (x, a, b) => Math.max(a, Math.min(b, x)), vent = ms => new Promise(r => setTimeout(r, ms));
 const ROLIG = matchMedia('(prefers-reduced-motion:reduce)');
@@ -95,9 +95,9 @@ function visHaand(lov) {
   });
   placerTekst();
 }
-function placerTekst() { // teksten under brættet, ægget i hjørnet og knappen i midten
+function placerTekst() { // teksten under brættet, Uni-firkanten i hjørnet og knappen i midten
   const sy = Math.min(G.haandTop - 34, G.ring.y + G.ring.h + G.ring.rw / 2 + 8), plads = G.lav || G.haandTop - sy - 28 >= 76;
-  $('status').style.top = sy + 'px'; $('pip').style.top = (plads ? G.haandTop - 84 : sy - 82) + 'px'; $('knap').style.top = (sy - (G.lav ? 54 : 62)) + 'px';
+  $('status').style.top = sy + 'px'; $('uni').style.top = (plads ? G.haandTop - 84 : sy - 82) + 'px'; $('knap').style.top = (sy - (G.lav ? 54 : 62)) + 'px';
 }
 function smidPlads(c) { return [G.smid[0] + ((c * 7) % 9) - 4, G.smid[1] + ((c * 5) % 7) - 3, ((c * 13) % 19) - 9, G.s]; }
 function tilSmid(e, c) { // kortet flyver hen øverst i de lagte kort
@@ -107,10 +107,9 @@ function tilSmid(e, c) { // kortet flyver hen øverst i de lagte kort
 function lavBord() {
   gen++; els.forEach(e => e.remove()); els = new Map(); smid = []; $('lag').querySelectorAll('.k,.fu,.bo,.fl').forEach(e => e.remove());
   fugle = navne.map((nv, p) => { if (!p) return null; const e = document.createElement('div'); e.className = 'fu'; e.innerHTML = `${K.spurv(huer[p])}<span class="an"></span><span class="pl">${esc(nv)}</span>`; $('lag').appendChild(e); return e; });
-  $('bunke').innerHTML = K.BAG + K.BAG + K.BAG + '<b>Træk</b>'; $('pip').innerHTML = EG + 'Pip!'; placer();
+  $('bunke').innerHTML = K.BAG + K.BAG + K.BAG + '<b>Træk</b>'; $('uni').innerHTML = KNAP; placer();
 }
-const EG = `<svg viewBox="0 0 74 88" aria-hidden="true"><g class="rv"><path d="M37 20C51 20 57 31 57 42H17C17 31 23 20 37 20Z" transform="translate(0 -14)" fill="#ffd84a"/><circle cx="29" cy="17" r="3" fill="#1f2a33"/><circle cx="45" cy="17" r="3" fill="#1f2a33"/><path d="M32 21H42L37 28Z" fill="#e8742a"/><path d="M37 6Q36 0 41-2M36 6Q32 2 31-1" stroke="#ffd84a" stroke-width="3" fill="none" stroke-linecap="round"/></g><path class="sk" d="M37 2C55 2 72 30 72 52C72 74 56 86 37 86C18 86 2 74 2 52C2 30 19 2 37 2Z" fill="#fff6df"/><g fill="#c9a978"><circle cx="24" cy="24" r="2.200"/><circle cx="50" cy="20" r="1.700"/><circle cx="40" cy="12" r="1.500"/><circle cx="14" cy="62" r="2.300"/><circle cx="30" cy="76" r="2"/><circle cx="52" cy="74" r="2.500"/><circle cx="62" cy="57" r="1.800"/><circle cx="18" cy="42" r="1.600"/></g></svg>`;
-const EG2 = EG.replace(/<path class="sk"[^>]*>/, '<path d="M4 38L14 31L24 40L35 30L46 40L57 31L70 38C72 43 72 48 72 52C72 74 56 86 37 86C18 86 2 74 2 52C2 48 3 43 4 38Z" fill="#fff6df"/>').replace(/<circle cx="(24|50|40)" cy="(24|20|12)"[^>]*>/g, '');
+const KNAP = `<svg viewBox="0 0 74 88" aria-hidden="true"><g class="rv"><path d="M37 0C52 0 59 12 59 26V34H15V26C15 12 22 0 37 0Z" fill="#ffd84a"/><circle cx="28.500" cy="13" r="3.200" fill="#1f2a33"/><circle cx="45.500" cy="13" r="3.200" fill="#1f2a33"/><path d="M31.500 17H42.500L37 24Z" fill="#e8742a"/><path d="M37 1Q36-5 41-7M35.500 1Q31-3 30-6" stroke="#ffd84a" stroke-width="3" fill="none" stroke-linecap="round"/></g><rect x="6" y="26" width="62" height="60" rx="13" fill="#c9a978"/><rect x="6" y="23" width="62" height="60" rx="13" fill="#fffdf6"/></svg>Uni!`;
 function placer() { // alt, der ikke er hånden
   fugle.forEach((e, p) => { if (e) e.style.transform = `translate(${G.fugl[p][0]}px,${G.fugl[p][1]}px)`; }); const b = $('bunke'); b.style.transform = `translate(${G.bunke[0]}px,${G.bunke[1]}px) scale(${G.s})`; smid.forEach(x => saet(x.e, ...smidPlads(x.c)));
 }
@@ -149,9 +148,9 @@ async function vis(e, v, hurtig) {
       await t(e.hvorfor === 'selv' ? (p ? 380 : 320) : 820); break;
     }
     case 'behold': status(p ? `${navne[p]} beholder kortet` : 'Du beholder kortet'); await t(p ? 420 : 200); break;
-    case 'klarpip': L.pip(); break;
-    case 'pip': L.pip(); boble(p, 'Pip!'); if (p) status(`${navne[p]} har ét kort tilbage`); await t(520); break;
-    case 'fang': L.fang(); boble(p, p ? 'Øv!' : 'Du glemte at sige pip!', 1700); status(`${hvem(e.af)} fangede ${mig(p)}`); await t(1000); break;
+    case 'klaruni': L.uni(); break;
+    case 'uni': L.uni(); boble(p, 'Uni!'); if (p) status(`${navne[p]} har ét kort tilbage`); await t(520); break;
+    case 'fang': L.fang(); boble(p, p ? 'Øv!' : 'Du glemte at sige uni!', 1700); status(`${hvem(e.af)} fangede ${mig(p)}`); await t(1000); break;
     case 'byt': case 'rundt': {
       status(e.e === 'rundt' ? 'Nul: alle giver hånden videre' : `${hvem(p)} bytter hånd med ${mig(e.med)}`); L.vind(); const med = e.e === 'rundt' ? true : p === 0 || e.med === 0;
       if (med) { const til = e.e === 'rundt' ? (e.r > 0 ? 1 : v.n - 1) : p === 0 ? e.med : p; els.forEach(k => { saet(k, G.fugl[til][0], G.fugl[til][1] - G.b * .4, 40, .2); k.style.opacity = 0; setTimeout(() => k.remove(), 340); }); els = new Map(); await t(380); haand = v.h.slice(); visHaand(); } antal = v.antal.slice(); visFugle(); await t(900); break;
@@ -189,10 +188,10 @@ function faerdig() { // bordet står stille: hvem skal hvad?
   knapper(); const cb = roCb; roCb = []; cb.forEach(f => f()); if (V.fase === 'slut' && paaSlut) paaSlut(V, navne, huer);
 }
 function knapper() {
-  const k = $('knap'), p = $('pip'), ro = !iGang && V && V.fase !== 'slut'; if (!V) { k.style.display = p.style.display = 'none'; return; } p.style.display = V.fase === 'slut' ? 'none' : '';
+  const k = $('knap'), p = $('uni'), ro = !iGang && V && V.fase !== 'slut'; if (!V) { k.style.display = p.style.display = 'none'; return; } p.style.display = V.fase === 'slut' ? 'none' : '';
   const fang = ro && V.saarbar > 0, behold = ro && V.tur === 0 && V.fase === 'trukket' && !sendt; k.style.display = fang || behold ? 'block' : 'none'; if (fang) k.textContent = `Fang ${navne[V.saarbar]}!`; else if (behold) k.textContent = 'Behold kortet'; k.onclick = e => { e.stopPropagation(); L.vaek(); if (fang) { k.style.display = 'none'; ud({ a: 'fang' }); } else if (behold) send({ a: 'behold' }); };
-  const sagt = V.pip[0] && haand.length <= 2, haster = ro && !sagt && V.saarbar === 0, klar = ro && !sagt && !haster && haand.length === 2 && V.tur === 0 && R.lovlige(R.fraSet(V), 0).length > 0;
-  const kl = sagt ? 'sagt' : haster ? 'haster' : klar ? 'klar' : ''; if (p.className !== kl) { if (sagt !== (p.className === 'sagt') || !p.firstChild) p.innerHTML = (sagt ? EG2 : EG) + 'Pip!'; p.className = kl; }
+  const sagt = V.uni[0] && haand.length <= 2, haster = ro && !sagt && V.saarbar === 0, klar = ro && !sagt && !haster && haand.length === 2 && V.tur === 0 && R.lovlige(R.fraSet(V), 0).length > 0;
+  const kl = sagt ? 'sagt' : haster ? 'haster' : klar ? 'klar' : ''; if (p.className !== kl) p.className = kl;
 }
 
 // ---------- tryk ----------
@@ -216,10 +215,10 @@ function vaelgSpiller(cb) {
 }
 $('lag').addEventListener('click', e => { L.vaek(); const k = e.target.closest('.k[data-c]'); if (k && els.get(+k.dataset.c) === k) return tryk(+k.dataset.c); if (e.target.closest('#bunke') && minTur() && V.fase === 'tur') return send({ a: 'traek' }); const f = e.target.closest('.fu.fang'); if (f && V && V.saarbar > 0) ud({ a: 'fang' }); });
 $('lag').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset.c) { e.preventDefault(); tryk(+e.target.dataset.c); } });
-$('pip').onclick = () => { L.vaek(); if (!V || V.fase === 'slut' || V.pip[0]) return; if (haand.length === 1 || (haand.length === 2 && V.tur === 0)) ud({ a: 'pip' }); else { L.nej(); if (!iGang) status('Sig pip, når du lægger dit næstsidste kort'); } };
+$('uni').onclick = () => { L.vaek(); if (!V || V.fase === 'slut' || V.uni[0]) return; if (haand.length === 1 || (haand.length === 2 && V.tur === 0)) ud({ a: 'uni' }); else { L.nej(); if (!iGang) status('Sig uni, når du lægger dit næstsidste kort'); } };
 let rt = 0; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { maal(); tegnBag(); if (V && fugle.length) { placer(); if (iGang) visHaand(); else faerdig(); } }, 90); });
 
-Y.PipBord = {
+Y.UniBord = {
   modtag(m) { koe.push(m); koer(); }, ro: () => iGang || koe.length ? new Promise(r => roCb.push(r)) : Promise.resolve(),
   nulstil() { koer.nu = null; iGang = false; koe = []; const cb = roCb; roCb = []; V = null; navne = []; huer = []; fugle = []; sendt = false; forud = null; faerdig.var = false; lukVaelg(); lavBord(); $('bunke').innerHTML = ''; status(''); knapper(); maal(); tegnBag(); cb.forEach(f => f()); },
   start(u, s) { ud = u; paaSlut = s; maal(); tegnBag(); requestAnimationFrame(ringLoop); }, tegn() { maal(); tegnBag(); if (V) { placer(); visHaand(); } }, status, esc, tryk, get V() { return V; }, get iGang() { return iGang; }, get G() { return G; }, get haand() { return haand; }, get sendt() { return sendt; }

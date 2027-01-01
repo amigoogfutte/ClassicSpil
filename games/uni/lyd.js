@@ -1,4 +1,4 @@
-/* Pip! – lyde, lavet i farten: fuglefløjt er korte toner, der glider meget hurtigt op og ned */
+/* Uni – lyde, lavet i farten: fuglefløjt er korte toner, der glider meget hurtigt op og ned */
 (function (G) {
 'use strict';
 let AC = null, ud = null; const L = { paa: true };
@@ -13,7 +13,7 @@ function sus(d, v, f0, f1, t0, blid, q) { // filtreret støj
 const r = (a, b) => a + Math.random() * (b - a);
 Object.assign(L, {
   kort() { sus(.07, .5, 2300); sus(.05, .35, 700); }, giv() { sus(.045, .2, 2800); }, traek() { sus(.11, .26, 1500, 3200); }, nej() { tone(210, 150, .12, .12, 0, 'triangle'); },
-  pip() { tone(3100, 4700, .07, .2); tone(4700, 3300, .09, .2, .075); tone(3400, 5000, .08, .16, .21); },
+  uni() { tone(3100, 4700, .07, .2); tone(4700, 3300, .09, .2, .075); tone(3400, 5000, .08, .16, .21); },
   // de fire fugle synger, når farven skifter
   fugl(f) {
     if (f === 0) { let t = 0; for (const [a, b, d] of [[5200, 4100, .09], [3600, 4700, .07], [4800, 3000, .12], [5600, 5000, .05], [5000, 5700, .05], [5600, 3900, .11]]) { tone(a * r(.97, 1.03), b, d, .07, t); t += d + r(.015, .05); } }
@@ -30,5 +30,5 @@ Object.assign(L, {
   vundet() { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, f * 1.003, i === 5 ? .7 : .2, .12, i * .12, 'triangle')); for (let i = 0; i < 14; i++) { const t = .3 + r(0, 1.600), f = r(3000, 5200); tone(f, f * r(.7, 1.400), r(.05, .11), r(.03, .08), t); } },
   tabt() { [392, 349, 311].forEach((f, i) => tone(f, f * .995, .28, .1, i * .17, 'triangle')); }
 });
-G.PipLyd = L;
+G.UniLyd = L;
 })(window);

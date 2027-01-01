@@ -1,7 +1,7 @@
-/* Pip! – kort og fugle, tegnet som SVG. Kortet er 100 × 143. */
+/* Uni – kort og fugle, tegnet som SVG. Kortet er 100 × 143. */
 (function (G) {
 'use strict';
-const { farve, vaerdi } = PipRegler;
+const { farve, vaerdi } = UniRegler;
 const BLAEK = '#1f2a33', HVID = '#fffdf6';
 const F = [
   { navn: 'rød', fugl: 'Rødhals', bund: '#d8322c', moerk: '#a51f1d', lys: '#ffd9cf' },
@@ -50,7 +50,7 @@ function kat(f) { // katten kigger op over kortets kant
 }
 function vejrhane(f) { // hanen på pilen, der vender med vinden
   const k = F[f];
-  return `<path d="M50 134V82" stroke="${BLAEK}" stroke-width="5" stroke-linecap="round"/><path d="M36 134H64" stroke="${BLAEK}" stroke-width="5" stroke-linecap="round"/><path d="M20 86H72" stroke="${BLAEK}" stroke-width="5"/><path d="M69 76L88 86L69 96ZM12 76L24 86L12 96L20 86Z" fill="${BLAEK}" stroke="${BLAEK}" stroke-width="2" stroke-linejoin="round"/><path d="M33 80C27 70 27 55 33 46C34 54 38 59 45 60C53 60 55 53 56 46C57 39 62 36 67 37C72 38 74 42 73 46C72 62 66 78 51 82H40Z" fill="${BLAEK}"/><path d="M33 46C22 44 16 54 19 65C21 60 25 58 29 59ZM31 58C22 60 19 68 23 76C25 71 28 69 32 69Z" fill="${BLAEK}"/><path d="M59 38C57 32 61 29 63 33C64 27 69 27 69 32C73 30 75 34 72 39Z" fill="${k.lys}"/><path d="M73 42L82 45L73 48Z" fill="${k.lys}"/><circle cx="67" cy="43" r="1.800" fill="${k.lys}"/><path d="M42 100H29Q20 100 20 109M58 120H71Q80 120 80 111" fill="none" stroke="${HVID}" stroke-width="5" stroke-linecap="round"/><path d="M10 107H30L20 120ZM70 113H90L80 100Z" fill="${HVID}"/>`;
+  return `<path d="M50 134V82" stroke="${BLAEK}" stroke-width="5" stroke-linecap="round"/><path d="M36 134H64" stroke="${BLAEK}" stroke-width="5" stroke-linecap="round"/><path d="M20 86H72" stroke="${BLAEK}" stroke-width="5"/><path d="M69 76L88 86L69 96ZM12 76L24 86L12 96L20 86Z" fill="${BLAEK}" stroke="${BLAEK}" stroke-width="2" stroke-linejoin="round"/><path d="M33 80C27 70 27 55 33 46C34 54 38 59 45 60C53 60 55 53 56 46C57 39 62 36 67 37C72 38 74 42 73 46C72 62 66 78 51 82H40Z" fill="${BLAEK}"/><path d="M33 46C22 44 16 54 19 65C21 60 25 58 29 59ZM31 58C22 60 19 68 23 76C25 71 28 69 32 69Z" fill="${BLAEK}"/><path d="M59 38C57 32 61 29 63 33C64 27 69 27 69 32C73 30 75 34 72 39Z" fill="${k.lys}"/><path d="M73 42L82 45L73 48Z" fill="${k.lys}"/><circle cx="67" cy="43" r="1.800" fill="${k.lys}"/><path d="M42 100H29Q20 100 20 109M58 120H71Q80 120 80 111" fill="none" stroke="${k.moerk}" stroke-width="5" stroke-linecap="round"/><path d="M10 107H30L20 120ZM70 113H90L80 100Z" fill="${k.moerk}"/>`;
 }
 function paafugl() { // fire vifter, én i hver farve
   let s = ''; const ud = [];
@@ -66,16 +66,20 @@ let nr = 0;
 function forside(c) {
   const id = 'kk' + (++nr);
   const f = farve(c), v = vaerdi(c), k = F[f], blaek = f === 1 ? BLAEK : HVID;
-  const bund = f < 4 ? k.bund : NAT; let midt;
-  if (v < 10) midt = `<ellipse cx="50" cy="123" rx="30" ry="4.500" fill="${k.moerk}" opacity=".55"/>${FUGL[f]()}${tal(v, 50, 105.500, 39, BLAEK)}${v === 6 || v === 9 ? `<path d="M41 110H59" stroke="${BLAEK}" stroke-width="3" stroke-linecap="round"/>` : ''}`, midt = `<g transform="translate(8 9) scale(.96)">${midt}</g>`;
-  else if (v === 10) midt = `<g transform="translate(6 8)">${kat(f)}</g>`;
-  else if (v === 11) midt = `<g transform="translate(9 12) scale(.9)">${vejrhane(f)}</g>`;
-  else if (v === 12) midt = aeg(37, 80, -12, HVID, k.moerk, 1.5) + aeg(64, 82, 12, k.lys, k.moerk, 1.5) + rede(93);
-  else midt = v === 13 ? `<g transform="translate(10 23) scale(.8)">${paafugl()}</g>` : `<g transform="translate(3 7)">${goeg()}</g>`;
-  return `<svg viewBox="0 0 100 143" aria-hidden="true"><rect width="100" height="143" rx="11" fill="${HVID}"/><rect x="3.500" y="3.500" width="93" height="136" rx="8" fill="${bund}"/><clipPath id="${id}"><rect x="3.500" y="3.500" width="93" height="136" rx="8"/></clipPath><g clip-path="url(#${id})">${f < 4 ? `<path d="M3 143V108Q28 98 52 105T97 101V143Z" fill="${k.moerk}" opacity=".38"/>` : `<path d="M3 143V112Q28 102 52 109T97 105V143Z" fill="${NAT2}"/>`}${midt}</g>${hjoerne(c, blaek)}</svg>`;
+  const bund = f < 4 ? k.bund : NAT, kant = f < 4 ? k.moerk : '#1f1433'; let inde;
+  // firkanten er den samme på alle kort: tallet står i den, og dyrene kigger op over kanten
+  const firkant = `<rect x="24" y="65" width="60" height="60" rx="11" fill="${kant}"/><rect x="24" y="62" width="60" height="60" rx="11" fill="${HVID}"/>`;
+  if (v < 10) inde = `<g transform="translate(14 2.500) scale(.8)">${FUGL[f]()}</g>${firkant}<path d="M38 66V60.500M41.500 67V60M45 66V60.500M63 66V60.500M66.500 67V60M70 66V60.500" stroke="${['#5a2a1a', '#8a5a1a', '#4b5a3a', '#3a4a63'][f]}" stroke-width="3" stroke-linecap="round"/>${tal(v, 54, v === 6 || v === 9 ? 108 : 110.500, 50, BLAEK)}${v === 6 || v === 9 ? `<path d="M42 114H66" stroke="${BLAEK}" stroke-width="4" stroke-linecap="round"/>` : ''}`;
+  else {
+    const [x, y, s, t] = v === 10 ? [11, -.8, .86, kat(f)] : v === 11 ? [18, 20, .72, vejrhane(f)] : v === 12 ? [17, 28, .74, aeg(35, 69, -12, k.moerk, HVID, 1.700) + aeg(66, 77, 12, k.bund, HVID, 1.600) + rede(93)] : v === 13 ? [14, 20, .8, paafugl()] : [18, 21, .72, goeg()];
+    inde = `${firkant}<clipPath id="${id}b"><path d="M0 0H100V62H84V111A11 11 0 0 1 73 122H35A11 11 0 0 1 24 111V62H0Z"/></clipPath><g clip-path="url(#${id}b)"><g transform="translate(${x} ${y}) scale(${s})">${t}</g></g>`;
+  }
+  return `<svg viewBox="0 0 100 143" aria-hidden="true"><rect width="100" height="143" rx="11" fill="${HVID}"/><rect x="3.500" y="3.500" width="93" height="136" rx="8" fill="${bund}"/><clipPath id="${id}"><rect x="3.500" y="3.500" width="93" height="136" rx="8"/></clipPath><g clip-path="url(#${id})">${inde}</g>${hjoerne(c, blaek)}</svg>`;
 }
+/* Uni-firkanten: mærket på bagsiden af kortene */
+const FIRKANT = (x, y, s, kant) => `<rect x="${x}" y="${y + s * .05}" width="${s}" height="${s}" rx="${s * .18}" fill="${kant}"/><rect x="${x}" y="${y}" width="${s}" height="${s}" rx="${s * .18}" fill="${HVID}"/><text x="${x + s * .49}" y="${y + s * .655}" font-size="${s * .5}" fill="${BLAEK}" text-anchor="middle" font-weight="800" letter-spacing="${-s * .018}">Uni</text>`;
 const spor = (x, y, r) => `<path transform="translate(${x} ${y}) rotate(${r})" d="M0 7V-7M0 1L-6-5M0 1L6-5" />`;
-const BAG = `<svg viewBox="0 0 100 143" aria-hidden="true"><rect width="100" height="143" rx="11" fill="${HVID}"/><rect x="3.500" y="3.500" width="93" height="136" rx="8" fill="#6a4a33"/><g fill="none" stroke="#e9cfa8" stroke-width="2.800" stroke-linecap="round">${[[22, 118, 24], [36, 96, 30], [27, 76, -6], [34, 54, 18], [52, 38, 40], [72, 26, 52], [58, 120, 12], [68, 99, 20], [63, 78, -4], [76, 60, 30]].map(a => spor(...a)).join('')}</g></svg>`;
+const BAG = `<svg viewBox="0 0 100 143" aria-hidden="true"><rect width="100" height="143" rx="11" fill="${HVID}"/><rect x="3.500" y="3.500" width="93" height="136" rx="8" fill="#6a4a33"/><g fill="none" stroke="#e9cfa8" stroke-width="2.800" stroke-linecap="round">${[[18, 32, 34], [36, 21, 58], [57, 26, 96], [79, 22, 60], [82, 117, 214], [63, 125, 244], [43, 117, 276], [21, 122, 240]].map(a => spor(...a)).join('')}</g>${FIRKANT(20, 41.500, 60, '#3f2a1a')}</svg>`;
 
 /* modspillerne: gråspurve på ledningen med hver sin vinterhue */
 const HUER = [
@@ -91,5 +95,5 @@ const HUER = [
 const spurv = i => { const h = HUER[i % HUER.length]; return `<svg class="sp" viewBox="0 -12 100 124" aria-hidden="true"><path d="M50 24C70 24 84 41 85 64C87 91 72 106 50 106C28 106 13 91 15 64C16 41 30 24 50 24Z" fill="#a58a72"/><path d="M50 26C64 26 74 34 78 46C70 42 60 42 50 42C40 42 30 42 22 46C26 34 36 26 50 26Z" fill="#7d8790"/><path d="M50 44C70 44 78 54 77 66C74 78 62 82 50 82C38 82 26 78 23 66C22 54 30 44 50 44Z" fill="#efe6d8"/><path d="M22 62C14 78 18 96 30 102C30 88 28 74 22 62ZM78 62C86 78 82 96 70 102C70 88 72 74 78 62Z" fill="#7b5334"/><path d="M50 62C58 62 62 68 60 76C57 86 43 86 40 76C38 68 42 62 50 62Z" fill="#2c2622"/><ellipse cx="50" cy="92" rx="20" ry="12" fill="#efe6d8"/>${oje(36, 54, 4.600)}${oje(64, 54, 4.600)}<path class="nb" d="M43 59Q50 54 57 59L50 69Z" fill="#e2a33a"/><path d="M40 105V111M60 105V111" stroke="#6d4a2c" stroke-width="4" stroke-linecap="round"/><g transform="translate(0 4)">${h.h(h.f)}</g></svg>`; };
 const VNAVN = { 10: 'katten', 11: 'vejrhanen', 12: 'to æg', 13: 'påfuglen', 14: 'gøgen' };
 const navn = c => { const f = farve(c), v = vaerdi(c); const af = ['røde', 'gule', 'grønne', 'blå'][f]; return f === 4 ? VNAVN[v] : v < 10 ? F[f].navn + ' ' + v : v === 12 ? `to ${af} æg` : `den ${af} ${v === 10 ? 'kat' : 'vejrhane'}`; };
-G.PipKort = { F, FUGL, MAERKE, BLAEK, HVID, NAT, forside, BAG, spurv, HUER, navn, VNAVN, aeg, rede };
+G.UniKort = { F, FUGL, MAERKE, BLAEK, HVID, NAT, forside, BAG, spurv, HUER, navn, VNAVN, aeg, rede, FIRKANT };
 })(typeof window === 'undefined' ? globalThis : window);

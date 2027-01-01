@@ -5,15 +5,15 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#33506a">
-<title>Pip!</title>
+<title>Uni</title>
 <script src="../../luk.js"></script>
 <link rel="manifest" href="../../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../../icons/icon-180.png">
 <style>
-@font-face{font-family:Pip;src:url(skrift.woff2) format('woff2');font-weight:200 800}
+@font-face{font-family:Uni;src:url(skrift.woff2) format('woff2');font-weight:200 800}
 :root{--nat:#33506a;--nat2:#4a6b86;--sne:#eef3f5;--blaek:#1f2a33;--aeg:#fff6df;--plomme:#3b2a57;--graa:#56646e;--linje:#d3dce1;--cw:70px;--ch:100px;--s:1}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overflow:hidden;background:var(--nat);color:#fff;font:600 17px/1.35 Pip,system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--nat);color:#fff;font:600 17px/1.35 Uni,system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
 button{font:inherit;color:inherit;border:0;cursor:pointer}
 :focus-visible{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 6px var(--blaek)}
 #top{position:fixed;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top) + 4px) 8px 4px;display:flex;align-items:center;gap:8px;z-index:60}
@@ -68,15 +68,15 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .fl b{position:absolute;transform:translate(-50%,-50%);font-weight:800;font-size:36px;color:#fff;-webkit-text-stroke:7px var(--blaek);paint-order:stroke fill}
 .fl svg{position:absolute;width:54px;height:54px;left:-27px;top:-27px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.4))}
 @keyframes op{0%{opacity:0;translate:0 10px}18%{opacity:1;translate:0 0}75%{opacity:1}100%{opacity:0;translate:0 -22px}}
-/* ægget, man siger pip med */
-#pip{position:absolute;right:max(10px,env(safe-area-inset-right),50vw - 480px);width:68px;height:80px;padding:14px 0 0;background:none;z-index:55;color:var(--blaek);font-weight:800;font-size:21px;opacity:.5;transform-origin:50% 90%;transition:opacity .2s}
-#pip svg{position:absolute;inset:0;width:100%;height:100%;z-index:-1;overflow:visible;filter:drop-shadow(0 3px 5px rgba(31,42,51,.35))}
-#pip .rv{display:none}
-#pip.klar{opacity:1}
-#pip.sagt{opacity:1}#pip.sagt .rv{display:block}
+/* firkanten, man siger uni med */
+#uni{position:absolute;right:max(10px,env(safe-area-inset-right),50vw - 480px);width:68px;height:80px;padding:30px 0 0;line-height:28px;background:none;z-index:55;color:var(--blaek);font-weight:800;font-size:21px;opacity:.5;transform-origin:50% 90%;transition:opacity .2s}
+#uni svg{position:absolute;inset:0;width:100%;height:100%;z-index:-1;overflow:visible;filter:drop-shadow(0 3px 5px rgba(31,42,51,.35))}
+#uni .rv{display:none}
+#uni.klar{opacity:1}
+#uni.sagt{opacity:1}#uni.sagt .rv{display:block}
 @keyframes vip{0%,60%,100%{transform:none}10%,30%,50%{transform:rotate(-9deg)}20%,40%{transform:rotate(9deg)}}
-#pip.klar{animation:vip 1.2s linear infinite}
-#pip.haster{opacity:1;animation:vip .5s linear infinite;scale:1.18}
+#uni.klar{animation:vip 1.2s linear infinite}
+#uni.haster{opacity:1;animation:vip .5s linear infinite;scale:1.18}
 #knap{position:absolute;left:50%;transform:translateX(-50%);z-index:56;background:var(--blaek);color:#fff;font-weight:800;font-size:20px;border-radius:16px;min-height:52px;padding:0 24px;box-shadow:0 0 0 3px #fff,0 8px 20px rgba(20,32,44,.4);display:none;white-space:nowrap}
 #knap:active{transform:translate(-50%,3px)}
 /* vælg farve og vælg spiller */
@@ -96,7 +96,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 #ark.on{display:flex}
 #arkb{width:100%;max-width:540px;max-height:calc(100% - env(safe-area-inset-top) - 56px);overflow:auto;-webkit-overflow-scrolling:touch;background:#fff;color:var(--blaek);border-radius:28px 28px 0 0;padding:22px 18px calc(env(safe-area-inset-bottom) + 18px);touch-action:pan-y;font-weight:500}
 @media(min-width:700px){#ark{align-items:center}#arkb{border-radius:28px;padding-bottom:22px}}
-#arkb h1{font-weight:800;font-size:58px;line-height:.95;margin:0 0 8px;letter-spacing:-1.500px}
+#arkb h1{font-weight:800;font-size:47px;line-height:88px;width:92px;height:92px;margin:0 0 12px;letter-spacing:-1.500px;text-align:center;background:var(--plomme);color:#fffdf6;border-radius:18px;box-shadow:0 4px 0 #221736;flex:none}
 #arkb h2{font-weight:800;font-size:33px;line-height:1.05;margin:0 0 8px;letter-spacing:-.5px}
 #arkb h3{font-weight:800;font-size:21px;margin:20px 0 6px}
 #arkb p{margin:0 0 12px;font-size:18px;line-height:1.4}
@@ -136,13 +136,13 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .fejl{background:#ffd9cf;border-radius:14px;padding:10px 14px}
 .sl{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
 .sl li{display:flex;align-items:center;gap:6px;background:var(--sne);border-radius:16px;padding:3px 14px 3px 6px;font-weight:700;font-size:18px}.sl .sp{width:34px;height:42px}
-@media (prefers-reduced-motion:reduce){.k,.fu{transition-duration:.01s}.fu.tur .sp,#pip.klar,#pip.haster,#bunke.lok,.fu.fang .sp{animation:none}#pip.klar,#pip.haster{outline:3px solid var(--blaek);outline-offset:3px;border-radius:50%}#bunke.lok{outline:3px solid #fff;outline-offset:3px}}
+@media (prefers-reduced-motion:reduce){.k,.fu{transition-duration:.01s}.fu.tur .sp,#uni.klar,#uni.haster,#bunke.lok,.fu.fang .sp{animation:none}#uni.klar,#uni.haster{outline:3px solid var(--blaek);outline-offset:3px;border-radius:50%}#bunke.lok{outline:3px solid #fff;outline-offset:3px}}
 </style></head><body>
 <canvas id="bag"></canvas>
-<div id="top"><a id="home" href="../../" aria-label="Tilbage til Spil">‹</a><div id="titel"><b>Pip!</b><span></span></div>
+<div id="top"><a id="home" href="../../" aria-label="Tilbage til Spil">‹</a><div id="titel"><b>Uni</b><span></span></div>
 <button id="blyd"></button><button id="bmen">Menu</button></div>
 <div id="scene"><canvas id="ring"></canvas><div id="lag"><button id="bunke" aria-label="Træk et kort"></button></div><div id="status" aria-live="polite"><span></span></div>
-<button id="pip" aria-label="Sig pip"></button><button id="knap"></button></div>
+<button id="uni" aria-label="Sig uni"></button><button id="knap"></button></div>
 <div id="vaelg" role="dialog" aria-modal="true"></div>
 <div id="ark" role="dialog" aria-modal="true"><div id="arkb"></div></div>
 <div id="sb" style="position:fixed;visibility:hidden;height:env(safe-area-inset-bottom);width:1px;bottom:0"></div>
