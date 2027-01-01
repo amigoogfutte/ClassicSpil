@@ -3,12 +3,13 @@
 'use strict';
 const $ = id => document.getElementById(id), R = UniRegler, K = UniKort, L = UniLyd, B = UniBord, esc = B.esc;
 const LS = { get(k, d) { try { const v = localStorage.getItem('uni.' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('uni.' + k, JSON.stringify(v)); } catch (e) {} }, del(k) { try { localStorage.removeItem('uni.' + k); } catch (e) {} } };
-const VALG = Object.assign({ mod: 3, niv: 1, maal: 0, stabl: false, til: false, byt: false, frit: false, lyd: true, kort: 'fugle' }, LS.get('valg', {})); K.saet = VALG.kort;
+const VALG = Object.assign({ mod: 3, niv: 1, maal: 0, ens: true, stabl: true, til: false, byt: false, frit: false, lyd: true, kort: 'fugle' }, LS.get('valg', {})); K.saet = VALG.kort;
+if (!(VALG.rv >= 2)) { VALG.ens = VALG.stabl = true; VALG.rv = 2; LS.set('valg', VALG); } // flere ens og +4 på +2 blev slået til for alle 1. januar 2027
 let stat = LS.get('stat', { spil: 0, vundet: 0 });
 const NAVNE = ['Egon', 'Gerda', 'Bent', 'Karla', 'Verner', 'Ditte', 'Aksel'];
 function spillerNavn() { try { const a = JSON.parse(localStorage.getItem('spil.aktiv') || 'null'), l = JSON.parse(localStorage.getItem('spil.spillere') || '[]'), p = l.find(x => x.id === a); if (p) return p.navn; } catch (e) {} return ''; }
 const mpNavn = () => (LS.get('mpnavn', '') || '').trim() || spillerNavn() || 'Spiller';
-const gemValg = () => LS.set('valg', VALG), regler = () => ({ stabl: VALG.stabl, til: VALG.til, byt: VALG.byt, frit: VALG.frit, maal: VALG.maal });
+const gemValg = () => LS.set('valg', VALG), regler = () => ({ ens: VALG.ens, stabl: VALG.stabl, til: VALG.til, byt: VALG.byt, frit: VALG.frit, maal: VALG.maal });
 const vent = ms => new Promise(r => setTimeout(r, ms));
 /* S: hele spillet (kun hos værten eller når man spiller alene). saeder[0] er altid en selv. MP: null når man spiller alene. */
 let S = null, saeder = [], loeb = 0, venter = null, MP = null;
@@ -39,7 +40,7 @@ async function gang() {
     else {
       await B.ro(); if (id !== loeb) return; const fase = S.fase;
       await vent(S.saarbar >= 0 ? 3500 : fase === 'trukket' ? 420 : 520 + Math.random() * 480); if (id !== loeb) return; await B.ro(); if (id !== loeb) return; if (S.tur !== p || S.fase !== fase || s.menneske) continue;
-      a = R.vaelg(S, p, VALG.niv); if (a.a === 'laeg' && S.hand[p].length === 2 && Math.random() > R.GLEMMER[VALG.niv]) R.sigUni(S, p);
+      a = R.vaelg(S, p, VALG.niv); if (a.a === 'laeg' && S.hand[p].length - (a.cs ? a.cs.length : 1) === 1 && Math.random() > R.GLEMMER[VALG.niv]) R.sigUni(S, p);
     }
     const ev = R.goer(S, p, a); if (!ev) { if (p) gensend(p); else B.modtag(pakke(0, [], { igen: true })); continue; }
     ud(ev); opdag(id); if (!MP) await B.ro();
@@ -60,7 +61,7 @@ function titel(r, runde) { const v = S ? { regler: S.regler, runde: S.runde } : 
 const seg = (k, l) => `<div class="seg" data-k="${k}">${l.map(([v, t]) => `<button data-v="${v}" class="${VALG[k] === v ? 'on' : ''}" aria-pressed="${VALG[k] === v}">${t}</button>`).join('')}</div>`;
 function bindSeg(efter) { document.querySelectorAll('#arkb .seg[data-k]').forEach(s => s.onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; VALG[s.dataset.k] = +b.dataset.v; gemValg(); s.querySelectorAll('button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); if (efter) efter(); }); }
 const MAAL = [[0, 'Én runde'], [200, '200 point'], [500, '500 point']];
-const husr = () => [['stabl', ...K.ord.stabl], ['til', 'Træk, til du kan', 'Du trækker kort, indtil du får et, der passer. Ellers trækker man kun ét.'], ['byt', '0 og 7 bytter hænder', 'Ved 0 giver alle deres hånd videre. Ved 7 bytter du hånd med en, du selv vælger.'], ['frit', K.ord.frit, 'Ellers må +4 kun lægges, når du ikke har et kort i den rigtige farve.']];
+const husr = () => [['ens', 'Flere ens på én gang', `Har du flere med samme tal eller tegn, kan du lægge dem samtidig. Det første skal passe, og det sidste bestemmer farven. Virkningen lægges sammen, ${K.ord.ens}.`], ['stabl', ...K.ord.stabl], ['til', 'Træk, til du kan', 'Du trækker kort, indtil du får et, der passer. Ellers trækker man kun ét.'], ['byt', '0 og 7 bytter hænder', 'Ved 0 giver alle deres hånd videre. Ved 7 bytter du hånd med en, du selv vælger.'], ['frit', K.ord.frit, 'Ellers må +4 kun lægges, når du ikke har et kort i den rigtige farve.']];
 const hrTekst = () => { const n = husr().filter(h => VALG[h[0]]).length; return n ? `Husregler (${n} slået til)` : 'Husregler'; };
 function husregler(tilbage) {
   ark(`<h2>Husregler</h2><p>Slå dem til, I plejer at spille med.</p>${husr().map(([k, t, u]) => `<button class="hr" role="switch" data-h="${k}" aria-checked="${!!VALG[k]}"><span><b>${t}</b><small>${u}</small></span><span class="kn"></span></button>`).join('')}<button class="go" id="a1">Færdig</button>`, () => { $('arkb').querySelectorAll('.hr').forEach(b => b.onclick = () => { const k = b.dataset.h; VALG[k] = !VALG[k]; gemValg(); b.setAttribute('aria-checked', VALG[k]); }); $('a1').onclick = tilbage; }, tilbage);

@@ -112,20 +112,22 @@ const spurv = i => { const h = HUER[i % HUER.length]; return `<svg class="sp" vi
 const ORD = {
   fugle: {
     navn: (f, v) => { const af = ['røde', 'gule', 'grønne', 'blå'][f]; return v === 13 ? 'påfuglen' : v === 14 ? 'gøgen' : v === 12 ? `to ${af} æg` : `den ${af} ${v === 10 ? 'kat' : 'vejrhane'}`; },
-    et: { 10: 'en kat', 11: 'en vejrhane', 12: 'to æg', 14: 'en gøg' }, oven: () => 'æg', plus4: 'Gøgen',
+    et: { 10: 'en kat', 11: 'en vejrhane', 12: 'to æg' }, flere: { 10: 'katte', 11: 'vejrhaner', 12: 'par æg', 13: 'påfugle', 14: 'gøge' }, kun: v => v === 12 ? 'to æg eller en gøg' : 'en gøg', oven: () => 'æg', vendlige: 'Vinden vender og vender tilbage igen', ens: 'så to par æg giver 4 kort', plus4: 'Gøgen',
     spring: (du, dig) => `Katten skræmmer ${dig}, og turen går videre`, vend2: du => `Vinden vender tilbage, og ${du} springes over`, vend: 'Vinden vender. Nu går turen den anden vej',
     regler: [['Katten', 'Den næste bliver skræmt væk og springes over.'], ['Vejrhanen', 'Vinden vender, og turen går den anden vej. Er I kun to, får du en tur til.'], ['To æg', 'Den næste trækker 2 kort og springes over.'], ['Påfuglen', 'Kan lægges på alt. Du vælger farven.'], ['Gøgen', 'Du vælger farven, og den næste trækker 4 kort og springes over.']],
-    point: 'katten, vejrhanen og to æg tæller 20, og påfuglen og gøgen tæller 50', stabl: ['Læg æg ovenpå', 'To æg kan lægges på to æg, og en gøg på en gøg. Den, der ikke kan lægge mere på, trækker det hele.'], frit: 'Gøgen må altid lægges'
+    point: 'katten, vejrhanen og to æg tæller 20, og påfuglen og gøgen tæller 50', stabl: ['Læg æg ovenpå', 'To æg kan lægges på to æg, og en gøg kan lægges på både æg og gøg. To æg må ikke lægges på en gøg. Den, der ikke kan lægge mere på, trækker det hele.'], frit: 'Gøgen må altid lægges'
   },
   enkle: {
     navn: (f, v) => v === 13 ? 'et farvekort' : v === 14 ? 'en +4' : v === 12 ? `en ${F[f].navn} +2` : `et ${['rødt', 'gult', 'grønt', 'blåt'][f]} ${v === 10 ? 'stopkort' : 'vendekort'}`,
-    et: { 10: 'et stopkort', 11: 'et vendekort', 12: 'en +2', 14: 'en +4' }, oven: v => v === 12 ? 'en +2' : 'en +4', plus4: '+4',
+    et: { 10: 'et stopkort', 11: 'et vendekort', 12: 'en +2' }, flere: { 10: 'stopkort', 11: 'vendekort', 12: '+2', 13: 'farvekort', 14: '+4' }, kun: v => v === 12 ? 'en +2 eller en +4' : 'en +4', oven: v => v === 12 ? 'en +2 eller +4' : 'en +4', vendlige: 'Turen vender og vender tilbage igen', ens: 'så to +2 giver 4 kort', plus4: '+4',
     spring: du => `Stop! ${du[0].toUpperCase() + du.slice(1)} springes over`, vend2: du => `Turen vender, og ${du} springes over`, vend: 'Nu går turen den anden vej',
     regler: [['Stopkortet', 'Den næste springes over.'], ['Vendekortet', 'Turen går den anden vej. Er I kun to, får du en tur til.'], ['+2', 'Den næste trækker 2 kort og springes over.'], ['Farvekortet', 'Kan lægges på alt. Du vælger farven.'], ['+4', 'Du vælger farven, og den næste trækker 4 kort og springes over.']],
-    point: 'stopkort, vendekort og +2 tæller 20, og farvekort og +4 tæller 50', stabl: ['Læg +2 og +4 ovenpå', 'En +2 kan lægges på en +2, og en +4 på en +4. Den, der ikke kan lægge mere på, trækker det hele.'], frit: '+4 må altid lægges'
+    point: 'stopkort, vendekort og +2 tæller 20, og farvekort og +4 tæller 50', stabl: ['Læg +2 og +4 ovenpå', 'En +2 kan lægges på en +2, og en +4 kan lægges på både +2 og +4. En +2 må ikke lægges på en +4. Den, der ikke kan lægge mere på, trækker det hele.'], frit: '+4 må altid lægges'
   }
 };
 const navn = c => { const f = farve(c), v = vaerdi(c); return v < 10 ? F[f].navn + ' ' + v : ORD[saet].navn(f, v); };
+const flertal = v => v === 0 ? 'nuller' : v < 10 ? v + "'ere" : ORD[saet].flere[v];
+const navne = cs => cs.length < 2 ? navn(cs[0]) : (['', '', 'to', 'tre', 'fire', 'fem', 'seks', 'syv', 'otte'][cs.length] || cs.length) + ' ' + flertal(vaerdi(cs[0]));
 const medSaet = (s, g) => { const f = saet; saet = s; try { return g(); } finally { saet = f; } };
-G.UniKort = { F, FUGL, MAERKE, BLAEK, HVID, NAT, forside, BAG, spurv, HUER, navn, aeg, rede, FIRKANT, medSaet, get ord() { return ORD[saet]; }, get saet() { return saet; }, set saet(s) { saet = ORD[s] ? s : 'fugle'; } };
+G.UniKort = { F, FUGL, MAERKE, BLAEK, HVID, NAT, forside, BAG, spurv, HUER, navn, navne, flertal, aeg, rede, FIRKANT, medSaet, get ord() { return ORD[saet]; }, get saet() { return saet; }, set saet(s) { saet = ORD[s] ? s : 'fugle'; } };
 })(typeof window === 'undefined' ? globalThis : window);

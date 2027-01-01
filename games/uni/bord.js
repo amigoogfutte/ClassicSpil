@@ -6,7 +6,7 @@ const $ = id => document.getElementById(id), R = UniRegler, K = UniKort, L = Uni
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const klem = (x, a, b) => Math.max(a, Math.min(b, x)), vent = ms => new Promise(r => setTimeout(r, ms));
 const ROLIG = matchMedia('(prefers-reduced-motion:reduce)');
-let V = null, navne = [], huer = [], G = null, koe = [], iGang = false, roCb = [], els = new Map(), haand = [], antal = [], fugle = [], smid = [], sendt = false, forud = null, ud = null, paaSlut = null, gen = 0;
+let V = null, navne = [], huer = [], G = null, koe = [], iGang = false, roCb = [], els = new Map(), haand = [], antal = [], fugle = [], smid = [], sendt = false, forud = null, valgt = [], ud = null, paaSlut = null, gen = 0;
 let farveNu = 0, retning = 1, drej = 1, fase = 0, ringFarve = null;
 
 // ---------- mål ----------
@@ -85,24 +85,27 @@ function haandPlads(n) {
   for (let k = 0; k < r; k++) { const m = Math.ceil((n - i) / (r - k)), sp = Math.min(G.cw + 5, (W - G.cw) / Math.max(1, m - 1)), x0 = G.W / 2 - sp * (m - 1) / 2; for (let j = 0; j < m; j++, i++) ud.push([x0 + j * sp, bund - (r - 1 - k) * G.ch * .52]); }
   G.haandTop = bund - (r - 1) * G.ch * .52 - G.ch / 2; return ud;
 }
+/* valgt: de kort, man er ved at lægge sammen. Kort med samme tal som et, der passer, kan komme med. */
+const gruppe = c => V && V.regler.ens ? haand.filter(k => vaerdi(k) === vaerdi(c)) : [c];
 function visHaand(lov) {
   haand.sort(orden); const pl = haandPlads(haand.length), ny = V && V.fase === 'trukket' && V.tur === 0 && lov ? V.trukket : null;
   haand.forEach((c, i) => {
     let e = els.get(c); if (!e) { e = nyt(K.forside(c), G.bunke[0], G.bunke[1], 0, G.s * .9); e.dataset.c = c; e.setAttribute('aria-label', K.navn(c)); els.set(c, e); }
-    const ok = !!lov && lov.includes(c); e.style.zIndex = 20 + i; e.classList.toggle('min', ok); e.classList.toggle('daempet', !!lov && !ok); e.classList.toggle('ny', c === ny);
+    const nr = lov ? valgt.indexOf(c) : -1, i2 = lov && valgt.length ? vaerdi(c) === vaerdi(valgt[0]) : null, passer = !!lov && lov.includes(c), ok = i2 === null ? passer || (!!lov && V.regler.ens && lov.some(l => vaerdi(l) === vaerdi(c))) : i2; e.style.zIndex = 20 + i; e.classList.toggle('min', ok || passer); e.classList.toggle('daempet', !!lov && !ok); e.classList.toggle('valgt', nr >= 0);
+    let m = e.querySelector('.nr'); if (nr >= 0 && valgt.length > 1) { if (!m) { m = document.createElement('b'); m.className = 'nr'; e.appendChild(m); } m.textContent = nr + 1; } else if (m) m.remove(); e.classList.toggle('ny', c === ny);
     if (ok) { e.setAttribute('role', 'button'); e.tabIndex = 0; } else { e.removeAttribute('role'); e.tabIndex = -1; }
-    saet(e, pl[i][0], pl[i][1] - (c === ny ? 20 : ok && lov.length < haand.length ? 9 : 0));
+    saet(e, pl[i][0], pl[i][1] - (nr >= 0 ? G.ch * (pl[0][1] === pl[pl.length - 1][1] ? .3 : .2) : c === ny ? 20 : (i2 === null ? passer && lov.length < haand.length : i2) ? 9 : 0));
   });
   placerTekst();
 }
 function placerTekst() { // teksten under brættet, Uni-firkanten i hjørnet og knappen i midten
   const sy = Math.min(G.haandTop - 34, G.ring.y + G.ring.h + G.ring.rw / 2 + 8), plads = G.lav || G.haandTop - sy - 28 >= 76;
-  $('status').style.top = sy + 'px'; $('uni').style.top = (plads ? G.haandTop - 84 : sy - 82) + 'px'; $('knap').style.top = (sy - (G.lav ? 54 : 62)) + 'px';
+  $('status').style.top = sy + 'px'; $('uni').style.top = (plads && !valgt.length ? G.haandTop - 84 : sy - 84) + 'px'; $('knaps').style.bottom = (G.H - sy + (G.lav ? 2 : 8)) + 'px';
 }
 function smidPlads(c) { return [G.smid[0] + ((c * 7) % 9) - 4, G.smid[1] + ((c * 5) % 7) - 3, ((c * 13) % 19) - 9, G.s]; }
-function tilSmid(e, c) { // kortet flyver hen øverst i de lagte kort
-  e.className = 'k'; e.removeAttribute('role'); e.tabIndex = -1; e.style.zIndex = 52; smid.push({ c, e }); saet(e, ...smidPlads(c));
-  const g = gen; setTimeout(() => { if (g !== gen) return; while (smid.length > 5) smid.shift().e.remove(); smid.forEach((x, i) => { x.e.style.zIndex = 7 + i; }); }, 330);
+function tilSmid(e, c, nr) { // kortet flyver hen øverst i de lagte kort
+  e.className = 'k'; e.removeAttribute('role'); e.tabIndex = -1; nr = nr || 0; e.style.zIndex = 52 + nr; e.style.transitionDelay = nr * 95 + 'ms'; const m = e.querySelector('.nr'); if (m) m.remove(); smid.push({ c, e }); saet(e, ...smidPlads(c));
+  const g = gen; setTimeout(() => { if (g !== gen) return; while (smid.length > 5) smid.shift().e.remove(); smid.forEach((x, i) => { x.e.style.zIndex = 7 + i; }); e.style.transitionDelay = ''; }, 330 + nr * 95);
 }
 function lavBord() {
   gen++; els.forEach(e => e.remove()); els = new Map(); smid = []; $('lag').querySelectorAll('.k,.fu,.bo,.fl').forEach(e => e.remove());
@@ -133,13 +136,14 @@ async function vis(e, v, hurtig) {
       await t(200); if (g !== gen) return; const k = nyt(K.forside(v.top), G.bunke[0], G.bunke[1], 0, G.s); farveNu = v.farve; retning = v.retning; tilSmid(k, v.top); L.kort(); await t(480); break;
     }
     case 'laeg': {
-      let el; if (!p && forud === e.c) { forud = null; haand = haand.filter(c => c !== e.c); visHaand(); } else if (!p) { el = els.get(e.c); els.delete(e.c); haand = haand.filter(c => c !== e.c); if (!el) el = nyt(K.forside(e.c), G.W / 2, G.H - 60); visHaand(); tilSmid(el, e.c); L.kort(); }
-      else { el = nyt(K.forside(e.c), G.fugl[p][0], G.fugl[p][1] - G.b * .4, 30, .25); tilSmid(el, e.c); L.kort(); }
+      const cs = e.cs || [e.c]; if (!p) haand = haand.filter(c => !cs.includes(c));
+      if (!p && forud && forud.includes(e.c)) { forud = null; visHaand(); } else if (!p) { cs.forEach((c, i) => { let el = els.get(c); els.delete(c); if (!el) el = nyt(K.forside(c), G.W / 2, G.H - 60); tilSmid(el, c, i); }); visHaand(); kortlyd(cs.length); }
+      else { cs.forEach((c, i) => tilSmid(nyt(K.forside(c), G.fugl[p][0], G.fugl[p][1] - G.b * .4, 30, .25), c, i)); kortlyd(cs.length); }
       antal[p] = e.igen; visFugle(); const w = farve(e.c) === 4, skift = farveNu !== e.farve; farveNu = e.farve;
-      status(w ? `${hvem(p)} ${p ? 'vælger' : 'valgte'} ${K.F[e.farve].navn}` : p ? `${navne[p]} lægger ${K.navn(e.c)}` : ''); if (vaerdi(e.c) === 13) L.paafugl(); else if (vaerdi(e.c) === 14) { if (K.saet === 'enkle') L.paafugl(); else L.goeg(); } if (skift && !hurtig) setTimeout(() => L.fugl(e.farve), w ? 700 : 260); await t(w ? 820 : 360); break;
+      status(w ? (cs.length > 1 && p ? `${navne[p]} lægger ${K.navne(cs)} og vælger ${K.F[e.farve].navn}` : `${hvem(p)} ${p ? 'vælger' : 'valgte'} ${K.F[e.farve].navn}`) : p ? `${navne[p]} lægger ${K.navne(cs)}` : ''); if (vaerdi(e.c) === 13) L.paafugl(); else if (vaerdi(e.c) === 14) { if (K.saet === 'enkle') L.paafugl(); else L.goeg(); } if (skift && !hurtig) setTimeout(() => L.fugl(e.farve), w ? 700 : 260); await t((w ? 820 : 360) + (cs.length - 1) * (p ? 260 : 95)); break;
     }
     case 'spring': flyv(p, FORBUDT); if (vaerdi(v.top) === 10) { if (K.saet === 'enkle') L.stop(); else L.kat(); status(K.ord.spring(p ? navne[p] : 'du', mig(p))); } else status(K.ord.vend2(p ? navne[p] : 'du')); await t(780); break;
-    case 'vend': retning = e.r; L.vind(); status(K.ord.vend); await t(v.n === 2 ? 350 : 720); break;
+    case 'vend': retning = e.r; L.vind(); status(e.lige ? K.ord.vendlige : K.ord.vend); await t(v.n === 2 ? 350 : 720); break;
     case 'straf': L.aeg(Math.min(4, e.k)); status(p ? `${navne[p]} skal lægge ${K.ord.oven(v.strafV)} ovenpå eller trække ${e.k}` : `Læg ${K.ord.oven(v.strafV)} ovenpå, eller træk ${kort(e.k)}`, !p); flyv(p, `<b>+${e.k}</b>`); await t(520); break;
     case 'traek': {
       if (!e.k) { status(`Der er ikke flere kort. ${hvem(p)} må melde pas`); await t(700); break; } if (e.hvorfor === 'straf') L.aeg(e.k);
@@ -174,35 +178,59 @@ async function koer() {
   if (koer.nu !== g0) return; iGang = false; faerdig();
 }
 function synk(v) {
-  V = v; farveNu = v.farve; retning = v.retning; antal = v.antal.slice(); haand = v.h.filter(c => c !== forud);
-  els.forEach((e, c) => { if (!haand.includes(c)) { e.remove(); els.delete(c); } }); smid = smid.filter(x => { if (v.h.includes(x.c) && x.c !== forud) { x.e.remove(); return false; } return true; });
+  V = v; farveNu = v.farve; retning = v.retning; antal = v.antal.slice(); const fo = forud || []; haand = v.h.filter(c => !fo.includes(c));
+  els.forEach((e, c) => { if (!haand.includes(c)) { e.remove(); els.delete(c); } }); smid = smid.filter(x => { if (v.h.includes(x.c) && !fo.includes(x.c)) { x.e.remove(); return false; } return true; });
   if (forud === null && (!smid.length || smid[smid.length - 1].c !== v.top)) { const e = nyt(K.forside(v.top), ...G.smid, 0, G.s); tilSmid(e, v.top); } visHaand(); visFugle();
 }
 const taltur = () => { const t = V.top, f = farve(t), v = vaerdi(t), a = `en ${K.F[V.farve].navn}`; return f === 4 ? a : a + (v === 0 ? ' eller et 0' : v < 10 ? ` eller en ${v}'er` : ' eller ' + K.ord.et[v]); };
 function faerdig() { // bordet står stille: hvem skal hvad?
-  if (!V) return; visFugle(); const lov = V.fase !== 'slut' && V.tur === 0 && !sendt ? R.lovlige(R.fraSet(V), 0) : null; visHaand(lov || undefined);
+  if (!V) return; visFugle(); const lov = V.fase !== 'slut' && V.tur === 0 && !sendt ? R.lovlige(R.fraSet(V), 0) : null; if (!lov || valgt.some(c => !haand.includes(c))) valgt = []; visHaand(lov || undefined);
   const b = $('bunke'), maaTraekke = !!lov && V.fase === 'tur'; b.classList.toggle('lok', maaTraekke && !lov.length); b.tabIndex = maaTraekke ? 0 : -1; b.querySelector('b').textContent = V.straf ? 'Træk ' + V.straf : 'Træk';
   if (lov) { if (!faerdig.var || faerdig.runde !== V.runde) { L.tur(); } faerdig.var = true; faerdig.runde = V.runde;
-    status(V.fase === 'trukket' ? 'Læg kortet, du trak, eller behold det' : V.straf ? (lov.length ? `Læg ${K.ord.oven(V.strafV)} ovenpå, eller træk ${kort(V.straf)}` : `Træk ${kort(V.straf)}`) : lov.length ? `Din tur. Læg ${taltur()}` : 'Din tur. Intet passer, så træk et kort', true); }
+    status(V.fase === 'trukket' ? 'Læg kortet, du trak, eller behold det' : V.straf ? (lov.length ? `Læg ${K.ord.oven(V.strafV)} ovenpå, eller træk ${kort(V.straf)}` : `Træk ${kort(V.straf)}`) : lov.length ? `Din tur. Læg ${taltur()}` : 'Din tur. Intet passer, så træk et kort', true); if (valgt.length) visValg(); }
   else { faerdig.var = false; if (V.fase !== 'slut' && V.tur) status('Venter på ' + navne[V.tur]); }
   knapper(); const cb = roCb; roCb = []; cb.forEach(f => f()); if (V.fase === 'slut' && paaSlut && !faerdig.stille) paaSlut(V, navne, huer);
 }
 function knapper() {
-  const k = $('knap'), p = $('uni'), ro = !iGang && V && V.fase !== 'slut'; if (!V) { k.style.display = p.style.display = 'none'; return; } p.style.display = V.fase === 'slut' ? 'none' : '';
-  const fang = ro && V.saarbar > 0, behold = ro && V.tur === 0 && V.fase === 'trukket' && !sendt; k.style.display = fang || behold ? 'block' : 'none'; if (fang) k.textContent = `Fang ${navne[V.saarbar]}!`; else if (behold) k.textContent = 'Behold kortet'; k.onclick = e => { e.stopPropagation(); L.vaek(); if (fang) { k.style.display = 'none'; ud({ a: 'fang' }); } else if (behold) send({ a: 'behold' }); };
-  const sagt = V.uni[0] && haand.length <= 2, haster = ro && !sagt && V.saarbar === 0, klar = ro && !sagt && !haster && haand.length === 2 && V.tur === 0 && R.lovlige(R.fraSet(V), 0).length > 0;
+  const k = $('knap'), p = $('uni'), ro = !iGang && V && V.fase !== 'slut'; if (!V) { k.style.display = p.style.display = $('klaeg').style.display = $('kalle').style.display = 'none'; return; } p.style.display = V.fase === 'slut' ? 'none' : '';
+  const fang = ro && V.saarbar > 0, behold = ro && V.tur === 0 && V.fase === 'trukket' && !sendt, vaelger = ro && V.tur === 0 && !sendt && valgt.length > 0, g = vaelger ? gruppe(valgt[0]) : [], kl2 = $('klaeg'), ka = $('kalle'); k.style.display = fang || (behold && !vaelger) ? 'block' : 'none'; if (fang) k.textContent = `Fang ${navne[V.saarbar]}!`; else if (behold) k.textContent = 'Behold kortet'; k.onclick = e => { e.stopPropagation(); L.vaek(); if (fang) { k.style.display = 'none'; ud({ a: 'fang' }); } else if (behold) send({ a: 'behold' }); };
+  kl2.style.display = vaelger ? 'block' : 'none'; if (vaelger) kl2.textContent = valgt.length > 1 ? `Læg ${valgt.length} kort` : 'Læg kortet'; ka.style.display = vaelger && g.length > valgt.length ? 'block' : 'none'; ka.textContent = `Tag alle ${g.length}`;
+  const sagt = V.uni[0], haster = ro && !sagt && V.saarbar === 0, klar = ro && !sagt && !haster && V.tur === 0 && haand.length - (valgt.length || 1) === 1 && R.lovlige(R.fraSet(V), 0).length > 0;
   const kl = sagt ? 'sagt' : haster ? 'haster' : klar ? 'klar' : ''; if (p.className !== kl) p.className = kl;
+  p.style.visibility = vaelger && !kl ? 'hidden' : ''; $('knaps').style.right = vaelger && kl && G.W < 700 ? '82px' : ''; // plads til de løftede kort
 }
 
 // ---------- tryk ----------
 function send(a) { sendt = true; ud(a); if (!iGang) faerdig(); }
-function laeg(c, ekstra) { const e = els.get(c); if (!e || sendt) return; forud = c; els.delete(c); haand = haand.filter(x => x !== c); tilSmid(e, c); L.kort(); send(Object.assign({ a: 'laeg', c }, ekstra)); }
+const kortlyd = n => { for (let i = 0; i < n; i++) setTimeout(L.kort, i * 95); };
+function laeg(cs, ekstra) { // kortene flyver med det samme, også før værten har svaret
+  if (sendt || cs.some(c => !els.get(c))) return; forud = cs.slice(); valgt = []; const e = cs.map(c => els.get(c)); cs.forEach(c => els.delete(c)); haand = haand.filter(x => !cs.includes(x)); e.forEach((k, i) => tilSmid(k, cs[i], i)); kortlyd(cs.length);
+  send(Object.assign(cs.length > 1 ? { a: 'laeg', c: cs[0], cs: cs.slice() } : { a: 'laeg', c: cs[0] }, ekstra));
+}
+function laegKort(cs) {
+  const v = vaerdi(cs[0]);
+  if (v > 12) vaelgFarve(f => laeg(cs, { farve: f }));
+  else if (V.regler.byt && v === 7 && V.h.length > cs.length && V.n > 2) vaelgSpiller(m => laeg(cs, { med: m })); else laeg(cs, V.regler.byt && V.n === 2 ? { med: 1 } : {});
+}
+/* Det første kort skal passe på bunken. Vælger man et andet først, kommer et, der passer, selv med nederst. */
+function visValg(fjernet) {
+  const lov = R.lovlige(R.fraSet(V), 0); if (valgt.length && !valgt.some(c => lov.includes(c))) { const l = fjernet ? undefined : gruppe(valgt[0]).find(c => lov.includes(c)); if (l === undefined) valgt = []; else valgt.unshift(l); }
+  if (!valgt.length) return faerdig(); const i = valgt.findIndex(c => lov.includes(c)); if (i > 0) valgt.unshift(...valgt.splice(i, 1)); visHaand(lov); knapper(); const v = vaerdi(valgt[0]), n = valgt.length;
+  status(n < 2 ? `Tryk på flere ${K.flertal(v)}, eller læg kortet` : v > 12 ? `${n} kort valgt. Du vælger farven bagefter` : `${n} kort valgt. ${K.F[farve(valgt[n - 1])].navn[0].toUpperCase() + K.F[farve(valgt[n - 1])].navn.slice(1)} kommer til at gælde`, true);
+}
+function tagAlle() { // den farve, man har flest af bagefter, lægges øverst
+  const g = gruppe(valgt[0]), rest = [0, 0, 0, 0, 0]; haand.forEach(c => { if (!g.includes(c)) rest[farve(c)]++; }); valgt = valgt.concat(g.filter(c => !valgt.includes(c)).sort((a, b) => rest[farve(a)] - rest[farve(b)])); visValg();
+}
+const slipValg = () => { if (valgt.length) { valgt = []; if (!iGang) faerdig(); } };
 const minTur = () => V && !iGang && !sendt && V.fase !== 'slut' && V.tur === 0;
 function tryk(c) {
-  if (!minTur()) return; const s = R.fraSet(V), hv = R.nej(s, 0, c);
-  if (hv) { L.nej(); const e = els.get(c); e.classList.remove('nej'); void e.offsetWidth; e.classList.add('nej'); status(hv === 'goeg' ? `${K.ord.plus4} må kun lægges, når du ikke har en ${K.F[V.farve].navn}` : hv === 'straf' ? `Kun ${K.ord.et[V.strafV]} kan lægges ovenpå` : hv === 'trukket' ? 'Du må kun lægge det kort, du lige trak' : `Det passer ikke. Læg ${taltur()}`, true); return; }
-  if (farve(c) === 4) vaelgFarve(f => laeg(c, { farve: f }));
-  else if (V.regler.byt && vaerdi(c) === 7 && V.h.length > 1 && V.n > 2) vaelgSpiller(m => laeg(c, { med: m })); else laeg(c, V.regler.byt && V.n === 2 ? { med: 1 } : {});
+  if (!minTur()) return; const s = R.fraSet(V), g = gruppe(c), flere = g.length > 1 && R.lovlige(s, 0).some(k => vaerdi(k) === vaerdi(c)), hv = R.nej(s, 0, c);
+  if (valgt.length && vaerdi(valgt[0]) === vaerdi(c)) { // i gang med at vælge: tag med, tag fra, eller læg det ene, der er valgt
+    if (!valgt.includes(c)) { valgt.push(c); L.giv(); return visValg(); } if (valgt.length === 1) return laegKort(valgt.slice()); valgt = valgt.filter(k => k !== c); L.giv(); return visValg(true);
+  }
+  if (valgt.length) { valgt = []; faerdig(); } if (flere) { valgt = [c]; L.giv(); return visValg(); }
+  if (hv) { L.nej(); const e = els.get(c); e.classList.remove('nej'); void e.offsetWidth; e.classList.add('nej'); status(hv === 'goeg' ? `${K.ord.plus4} må kun lægges, når du ikke har en ${K.F[V.farve].navn}` : hv === 'straf' ? `Kun ${K.ord.kun(V.strafV)} kan lægges ovenpå` : hv === 'trukket' ? 'Du må kun lægge det kort, du lige trak' : `Det passer ikke. Læg ${taltur()}`, true); return; }
+  laegKort([c]);
 }
 function lukVaelg() { $('vaelg').classList.remove('on'); $('vaelg').innerHTML = ''; }
 function vaelgFarve(cb) {
@@ -213,15 +241,18 @@ function vaelgSpiller(cb) {
   $('vaelg').innerHTML = `<h2>Byt hånd med</h2><div class="li">${navne.map((n, p) => p ? `<button data-p="${p}">${K.spurv(huer[p])}${esc(n)}<span>${kort(V.antal[p])}</span></button>` : '').join('')}</div><button class="fo">Fortryd</button>`; $('vaelg').classList.add('on');
   $('vaelg').onclick = e => { const b = e.target.closest('[data-p]'); if (b) { lukVaelg(); if (minTur()) cb(+b.dataset.p); } else if (e.target.closest('.fo') || e.target.id === 'vaelg') lukVaelg(); };
 }
-$('lag').addEventListener('click', e => { L.vaek(); const k = e.target.closest('.k[data-c]'); if (k && els.get(+k.dataset.c) === k) return tryk(+k.dataset.c); if (e.target.closest('#bunke') && minTur() && V.fase === 'tur') return send({ a: 'traek' }); const f = e.target.closest('.fu.fang'); if (f && V && V.saarbar > 0) ud({ a: 'fang' }); });
+$('lag').addEventListener('click', e => { L.vaek(); const k = e.target.closest('.k[data-c]'); if (k && els.get(+k.dataset.c) === k) return tryk(+k.dataset.c); if (valgt.length && minTur() && e.target.closest('.k')) return laegKort(valgt.slice()); if (e.target.closest('#bunke') && minTur() && V.fase === 'tur') return send({ a: 'traek' }); const f = e.target.closest('.fu.fang'); if (f && V && V.saarbar > 0) ud({ a: 'fang' }); });
+$('scene').addEventListener('click', e => { if (valgt.length && !e.target.closest('.k,button,.fu')) slipValg(); });
+$('klaeg').onclick = () => { L.vaek(); if (minTur() && valgt.length) laegKort(valgt.slice()); }; $('kalle').onclick = () => { L.vaek(); if (minTur() && valgt.length) { L.giv(); tagAlle(); } };
+addEventListener('keydown', e => { if (e.key === 'Escape') slipValg(); });
 $('lag').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset.c) { e.preventDefault(); tryk(+e.target.dataset.c); } });
-$('uni').onclick = () => { L.vaek(); if (!V || V.fase === 'slut' || V.uni[0]) return; if (haand.length === 1 || (haand.length === 2 && V.tur === 0)) ud({ a: 'uni' }); else { L.nej(); if (!iGang) status('Sig uni, når du lægger dit næstsidste kort'); } };
+$('uni').onclick = () => { L.vaek(); if (!V || V.fase === 'slut' || V.uni[0]) return; if (haand.length === 1 || (V.tur === 0 && !sendt && R.kanUni(R.fraSet(V), 0))) ud({ a: 'uni' }); else { L.nej(); if (!iGang) status('Sig uni, når du lægger dit næstsidste kort'); } };
 let rt = 0; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { maal(); tegnBag(); if (V && fugle.length) { placer(); if (iGang) visHaand(); else faerdig(); } }, 90); });
 
 Y.UniBord = {
   modtag(m) { koe.push(m); koer(); }, ro: () => iGang || koe.length ? new Promise(r => roCb.push(r)) : Promise.resolve(),
-  nulstil() { koer.nu = null; iGang = false; koe = []; const cb = roCb; roCb = []; V = null; navne = []; huer = []; fugle = []; sendt = false; forud = null; faerdig.var = false; lukVaelg(); lavBord(); $('bunke').innerHTML = ''; status(''); knapper(); maal(); tegnBag(); cb.forEach(f => f()); },
+  nulstil() { koer.nu = null; iGang = false; koe = []; const cb = roCb; roCb = []; V = null; navne = []; huer = []; fugle = []; sendt = false; forud = null; valgt = []; faerdig.var = false; lukVaelg(); lavBord(); $('bunke').innerHTML = ''; status(''); knapper(); maal(); tegnBag(); cb.forEach(f => f()); },
   nyeKort() { els.forEach((e, c) => { e.innerHTML = K.forside(c); e.setAttribute('aria-label', K.navn(c)); }); smid.forEach(x => { x.e.innerHTML = K.forside(x.c); }); if (V && !iGang) faerdig.stille = true, faerdig(), faerdig.stille = false; }, // når man skifter mellem fugle og enkle kort midt i et spil
-  start(u, s) { ud = u; paaSlut = s; maal(); tegnBag(); requestAnimationFrame(ringLoop); }, tegn() { maal(); tegnBag(); if (V) { placer(); visHaand(); } }, status, esc, tryk, get V() { return V; }, get iGang() { return iGang; }, get G() { return G; }, get haand() { return haand; }, get sendt() { return sendt; }
+  start(u, s) { ud = u; paaSlut = s; maal(); tegnBag(); requestAnimationFrame(ringLoop); }, tegn() { maal(); tegnBag(); if (V) { placer(); visHaand(); } }, status, esc, tryk, get V() { return V; }, get iGang() { return iGang; }, get G() { return G; }, get haand() { return haand; }, get valgt() { return valgt; }, get sendt() { return sendt; }
 };
 })(window);

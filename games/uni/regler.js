@@ -6,7 +6,7 @@
 const farve = c => c >= 100 ? 4 : c / 25 | 0;
 const vaerdi = c => c >= 104 ? 14 : c >= 100 ? 13 : (c % 25) > 12 ? c % 25 - 12 : c % 25;
 const point = c => { const v = vaerdi(c); return v > 12 ? 50 : v > 9 ? 20 : v; };
-const STANDARD = { stabl: false, til: false, byt: false, frit: false, maal: 0 };
+const STANDARD = { ens: false, stabl: false, til: false, byt: false, frit: false, maal: 0 };
 const START = 7;
 
 function bland(a, rng) { for (let i = a.length - 1; i > 0; i--) { const j = rng() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }
@@ -28,7 +28,7 @@ const naeste = (S, p, k) => (((p + S.retning * (k === undefined ? 1 : k)) % S.n)
 function nej(S, p, c) {
   const f = farve(c), v = vaerdi(c), t = top(S);
   if (S.fase === 'trukket' && c !== S.trukket) return 'trukket';
-  if (S.straf) return v === S.strafV ? null : 'straf';
+  if (S.straf) return v === S.strafV || (v === 14 && S.strafV === 12) ? null : 'straf'; // +4 må lægges på +2, men ikke omvendt
   if (f === 4) return v === 14 && !S.regler.frit && S.hand[p].some(k => farve(k) === S.farve) ? 'goeg' : null;
   return f === S.farve || (farve(t) < 4 && v === vaerdi(t)) ? null : 'passer';
 }
@@ -67,18 +67,19 @@ function goer(S, p, a, rng) {
   }
   if (a.a === 'behold') { if (S.fase !== 'trukket') return null; S.saarbar = -1; ev.push({ e: 'behold', p }); videre(S); return ev; }
   if (a.a !== 'laeg') return null;
-  const c = a.c, h = S.hand[p], i = h.indexOf(c); if (i < 0 || nej(S, p, c)) return null;
-  const v = vaerdi(c), f = farve(c); if (f === 4 && !(a.farve >= 0 && a.farve <= 3 && a.farve === (a.farve | 0))) return null;
-  const bytter = R.byt && v === 7 && h.length > 1, med = bytter ? (n === 2 ? 1 - p : a.med) : -1;
+  // cs: et eller flere kort med samme tal eller tegn. Det første skal passe, og det sidste ligger øverst og bestemmer farven
+  const h = S.hand[p], cs = Array.isArray(a.cs) && a.cs.length ? a.cs.slice() : [a.c], m = cs.length; if ((m > 1 && !R.ens) || new Set(cs).size !== m || cs.some(k => !h.includes(k) || vaerdi(k) !== vaerdi(cs[0])) || nej(S, p, cs[0])) return null;
+  const c = cs[m - 1], v = vaerdi(c), f = farve(c); if (f === 4 && !(a.farve >= 0 && a.farve <= 3 && a.farve === (a.farve | 0))) return null;
+  const bytter = R.byt && v === 7 && h.length > m, med = bytter ? (n === 2 ? 1 - p : a.med) : -1;
   if (bytter && !(med >= 0 && med < n && med !== p && med === (med | 0))) return null;
-  S.saarbar = -1; h.splice(i, 1); S.smid.push(c); S.farve = f < 4 ? f : a.farve; S.fase = 'tur'; S.trukket = null; S.mangler[p][S.farve] = 0;
-  ev.push({ e: 'laeg', p, c, farve: S.farve, igen: h.length });
+  S.saarbar = -1; cs.forEach(k => h.splice(h.indexOf(k), 1)); S.smid.push(...cs); S.farve = f < 4 ? f : a.farve; S.fase = 'tur'; S.trukket = null; S.mangler[p][S.farve] = 0;
+  ev.push({ e: 'laeg', p, c, cs, farve: S.farve, igen: h.length });
   if (h.length === 1) { if (S.uni[p]) ev.push({ e: 'uni', p }); else S.saarbar = p; } else S.uni[p] = false;
   let spring = 1;
-  if (v === 10) { ev.push({ e: 'spring', p: naeste(S, p) }); spring = 2; }
-  else if (v === 11) { S.retning *= -1; ev.push({ e: 'vend', r: S.retning }); if (n === 2) { ev.push({ e: 'spring', p: naeste(S, p) }); spring = 2; } }
+  if (v === 10) { const g = Math.min(m, n - 1); for (let q = 1; q <= g; q++) ev.push({ e: 'spring', p: naeste(S, p, q) }); spring = g + 1; }
+  else if (v === 11) { if (m % 2) S.retning *= -1; if (m % 2 || n > 2) ev.push({ e: 'vend', r: S.retning, lige: !(m % 2) }); if (n === 2) { ev.push({ e: 'spring', p: naeste(S, p) }); spring = 2; } }
   else if (v === 12 || v === 14) {
-    const k = v === 12 ? 2 : 4, off = naeste(S, p);
+    const k = (v === 12 ? 2 : 4) * m, off = naeste(S, p);
     if (R.stabl && h.length) { S.straf += k; S.strafV = v; ev.push({ e: 'straf', p: off, k: S.straf }); }
     else { traekEv(S, ev, off, S.straf + k, 'straf', rng); S.straf = 0; spring = 2; }
   }
@@ -90,11 +91,13 @@ function goer(S, p, a, rng) {
   }
   videre(S, spring); return ev;
 }
+/* kan man nå ned på ét kort i den her tur? */
+const kanUni = (S, p) => { const h = S.hand[p], k = h.length; return k === 2 || (k > 2 && !!S.regler.ens && lovlige(S, p).some(c => h.filter(x => vaerdi(x) === vaerdi(c)).length >= k - 1)); };
 /* Sig "Uni!": før man lægger sit næstsidste kort, eller bagefter, hvis ingen nåede at opdage det */
 function sigUni(S, p) {
   if (S.fase === 'slut' || S.uni[p]) return null; const k = S.hand[p].length;
   if (k === 1) { S.uni[p] = true; if (S.saarbar === p) S.saarbar = -1; return [{ e: 'uni', p }]; }
-  if (k === 2 && S.tur === p) { S.uni[p] = true; return [{ e: 'klaruni', p }]; }
+  if (S.tur === p && kanUni(S, p)) { S.uni[p] = true; return [{ e: 'klaruni', p }]; }
   return null;
 }
 function fang(S, af, rng) {
@@ -118,11 +121,21 @@ function vaelg(S, p, niv, rng) {
       const f = farve(k), v = vaerdi(k); let s = rng() * .4;
       if (f < 4) { s += 3 + antal[f] * .45; if (v > 9) s += naer <= 2 ? 5 : niv === 2 ? .6 : 1; else s += v * .07; if (niv === 2) s += Math.min(3, S.mangler[off][f]) * (naer < 4 ? 1.2 : .3); if (R.byt && v === 7) s += truet < h.length - 1 ? 6 : -4; if (R.byt && v === 0) s += S.hand[naeste(S, p, -1)].length < h.length - 1 ? 4 : -3; if (v === 11 && S.hand[naeste(S, p, -1)].length <= 2 && naer > 2) s -= 4; }
       else { s += v === 14 ? (naer <= 2 ? 8 : 0) : (naer <= 2 ? 2 : .5); if (h.length <= 2) s += 3; if (truet <= 2) s += 2; }
+      if (R.ens && v < 13) s += (h.filter(x => vaerdi(x) === v).length - 1) * 1.600; // flere ens på én gang
       return [s, k];
     }).sort((x, y) => y[0] - x[0])[0][1];
   }
-  const ud = { a: 'laeg', c }; if (farve(c) === 4) ud.farve = bedsteFarve(c);
-  if (R.byt && vaerdi(c) === 7 && h.length > 1) { const a = S.hand.map((x, q) => [x.length, q]).filter(x => x[1] !== p); ud.med = niv ? a.sort((x, y) => x[0] - y[0])[0][1] : a[rng() * a.length | 0][1]; }
+  const ud = { a: 'laeg', c };
+  if (R.ens) {
+    const v = vaerdi(c); let m = h.filter(k => k !== c && vaerdi(k) === v); const igen = h.length - 1 - m.length;
+    if (niv === 0) { if (rng() < .5) m = m.slice(0, rng() * (m.length + 1) | 0); } else if (v === 13) { if (igen > 1) m = []; } else if (v === 14 && !S.straf && S.hand[off].length > 3 && igen > 2) m = [];
+    if (m.length) { // den farve, man har flest af bagefter, skal ligge øverst
+      const alle = [c].concat(m), rest = [0, 0, 0, 0]; h.forEach(k => { if (farve(k) < 4 && !alle.includes(k)) rest[farve(k)]++; });
+      for (const o of alle.slice().sort((x, y) => (rest[farve(y)] || 0) - (rest[farve(x)] || 0))) { const foerst = alle.find(k => k !== o && lov.includes(k)); if (foerst !== undefined) { ud.cs = [foerst].concat(alle.filter(k => k !== foerst && k !== o), o); ud.c = foerst; break; } }
+    }
+  }
+  if (farve(c) === 4) ud.farve = bedsteFarve(c);
+  if (R.byt && vaerdi(c) === 7 && h.length > (ud.cs ? ud.cs.length : 1)) { const a = S.hand.map((x, q) => [x.length, q]).filter(x => x[1] !== p); ud.med = niv ? a.sort((x, y) => x[0] - y[0])[0][1] : a[rng() * a.length | 0][1]; }
   return ud;
 }
 const GLEMMER = [.35, .17, .05], OPDAGER = [.3, .55, .85];
@@ -139,5 +152,5 @@ function setEv(S, ev, mig) {
 /* hvad en skærm må gøre, regnet ud af det, den selv kan se */
 const fraSet = v => ({ n: v.n, regler: v.regler, hand: [v.h], smid: [v.top], farve: v.farve, fase: v.fase, trukket: v.trukket, straf: v.straf, strafV: v.strafV });
 const faerdig = S => S.fase === 'slut' && (!S.regler.maal || S.point[S.vinder] >= S.regler.maal);
-G.UniRegler = { farve, vaerdi, point, STANDARD, nytSpil, giv, top, naeste, nej, lovlige, goer, sigUni, fang, vaelg, set, setEv, fraSet, faerdig, GLEMMER, OPDAGER };
+G.UniRegler = { farve, vaerdi, point, STANDARD, nytSpil, giv, top, naeste, nej, lovlige, goer, kanUni, sigUni, fang, vaelg, set, setEv, fraSet, faerdig, GLEMMER, OPDAGER };
 })(typeof window === 'undefined' ? globalThis : window);

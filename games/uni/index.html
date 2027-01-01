@@ -77,8 +77,12 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 @keyframes vip{0%,60%,100%{transform:none}10%,30%,50%{transform:rotate(-9deg)}20%,40%{transform:rotate(9deg)}}
 #uni.klar{animation:vip 1.2s linear infinite}
 #uni.haster{opacity:1;animation:vip .5s linear infinite;scale:1.18}
-#knap{position:absolute;left:50%;transform:translateX(-50%);z-index:56;background:var(--blaek);color:#fff;font-weight:800;font-size:20px;border-radius:16px;min-height:52px;padding:0 24px;box-shadow:0 0 0 3px #fff,0 8px 20px rgba(20,32,44,.4);display:none;white-space:nowrap}
-#knap:active{transform:translate(-50%,3px)}
+#knaps{position:absolute;left:6px;right:6px;z-index:56;display:flex;flex-wrap:wrap-reverse;justify-content:center;gap:12px;pointer-events:none}
+#knaps button{pointer-events:auto;background:var(--blaek);color:#fff;font-weight:800;font-size:20px;border-radius:16px;min-height:52px;padding:0 24px;box-shadow:0 0 0 3px #fff,0 8px 20px rgba(20,32,44,.4);display:none;white-space:nowrap}
+#knaps button:active{transform:translateY(3px)}
+#knaps #kalle{background:#fff;color:var(--blaek);box-shadow:0 0 0 3px var(--blaek),0 8px 20px rgba(20,32,44,.4)}
+.k.valgt{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--blaek),0 8px 16px rgba(31,42,51,.45)}
+.k .nr{position:absolute;left:-7px;top:-15px;min-width:28px;height:28px;border-radius:14px;background:var(--blaek);color:#fff;box-shadow:0 0 0 2px #fff;font-weight:800;font-size:17px;line-height:28px;text-align:center}
 /* vælg farve og vælg spiller */
 #vaelg{position:fixed;inset:0;z-index:65;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(22,36,50,.66);padding:16px}
 #vaelg.on{display:flex}
@@ -148,7 +152,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 <div id="top"><a id="home" href="../../" aria-label="Tilbage til Spil">‹</a><div id="titel"><b>Uni</b><span></span></div>
 <button id="blyd"></button><button id="bmen">Menu</button></div>
 <div id="scene"><canvas id="ring"></canvas><div id="lag"><button id="bunke" aria-label="Træk et kort"></button></div><div id="status" aria-live="polite"><span></span></div>
-<button id="uni" aria-label="Sig uni"></button><button id="knap"></button></div>
+<button id="uni" aria-label="Sig uni"></button><div id="knaps"><button id="knap"></button><button id="kalle"></button><button id="klaeg"></button></div></div>
 <div id="vaelg" role="dialog" aria-modal="true"></div>
 <div id="ark" role="dialog" aria-modal="true"><div id="arkb"></div></div>
 <div id="sb" style="position:fixed;visibility:hidden;height:env(safe-area-inset-bottom);width:1px;bottom:0"></div>
