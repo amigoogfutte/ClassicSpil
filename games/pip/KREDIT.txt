@@ -1,0 +1,7 @@
+Pip!
+====
+Kort, fugle, huer og baggrund er tegnet til spillet, og alle lyde laves i spillet.
+
+skrift.woff2
+  Bricolage Grotesque, Copyright 2022 The Bricolage Grotesque Project Authors (https://github.com/ateliertriay/bricolage)
+  Licens: SIL Open Font License 1.1, http://scripts.sil.org/OFL
