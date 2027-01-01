@@ -142,8 +142,8 @@ async function vis(e, v, hurtig) {
       antal[p] = e.igen; visFugle(); const w = farve(e.c) === 4, skift = farveNu !== e.farve; farveNu = e.farve;
       status(w ? (cs.length > 1 && p ? `${navne[p]} lægger ${K.navne(cs)} og vælger ${K.F[e.farve].navn}` : `${hvem(p)} ${p ? 'vælger' : 'valgte'} ${K.F[e.farve].navn}`) : p ? `${navne[p]} lægger ${K.navne(cs)}` : ''); if (vaerdi(e.c) === 13) L.paafugl(); else if (vaerdi(e.c) === 14) { if (K.saet === 'enkle') L.paafugl(); else L.goeg(); } if (skift && !hurtig) setTimeout(() => L.fugl(e.farve), w ? 700 : 260); await t((w ? 820 : 360) + (cs.length - 1) * (p ? 260 : 95)); break;
     }
-    case 'spring': flyv(p, FORBUDT); if (vaerdi(v.top) === 10) { if (K.saet === 'enkle') L.stop(); else L.kat(); status(K.ord.spring(p ? navne[p] : 'du', mig(p))); } else status(K.ord.vend2(p ? navne[p] : 'du')); await t(780); break;
-    case 'vend': retning = e.r; L.vind(); status(e.lige ? K.ord.vendlige : K.ord.vend); await t(v.n === 2 ? 350 : 720); break;
+    case 'spring': flyv(p, FORBUDT); if (vaerdi(v.top) === 10) { if (K.saet === 'enkle') L.stop(); else L.kat(); status(K.ord.spring(p ? navne[p] : 'du', mig(p))); } else status(`${hvem(p)} springes over`); await t(780); break;
+    case 'vend': retning = e.r; L.vind(); status(v.n === 2 ? K.ord.vend2 : e.lige ? K.ord.vendlige : K.ord.vend); await t(720); break;
     case 'straf': L.aeg(Math.min(4, e.k)); status(p ? `${navne[p]} skal lægge ${K.ord.oven(v.strafV)} ovenpå eller trække ${e.k}` : `Læg ${K.ord.oven(v.strafV)} ovenpå, eller træk ${kort(e.k)}`, !p); flyv(p, `<b>+${e.k}</b>`); await t(520); break;
     case 'traek': {
       if (!e.k) { status(`Der er ikke flere kort. ${hvem(p)} må melde pas`); await t(700); break; } if (e.hvorfor === 'straf') L.aeg(e.k);

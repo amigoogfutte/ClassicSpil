@@ -77,7 +77,7 @@ function goer(S, p, a, rng) {
   if (h.length === 1) { if (S.uni[p]) ev.push({ e: 'uni', p }); else S.saarbar = p; } else S.uni[p] = false;
   let spring = 1;
   if (v === 10) { const g = Math.min(m, n - 1); for (let q = 1; q <= g; q++) ev.push({ e: 'spring', p: naeste(S, p, q) }); spring = g + 1; }
-  else if (v === 11) { if (m % 2) S.retning *= -1; if (m % 2 || n > 2) ev.push({ e: 'vend', r: S.retning, lige: !(m % 2) }); if (n === 2) { ev.push({ e: 'spring', p: naeste(S, p) }); spring = 2; } }
+  else if (v === 11) { if (m % 2) S.retning *= -1; ev.push({ e: 'vend', r: S.retning, lige: !(m % 2) }); } // er man kun to, er det bare den andens tur
   else if (v === 12 || v === 14) {
     const k = (v === 12 ? 2 : 4) * m, off = naeste(S, p);
     if (R.stabl && h.length) { S.straf += k; S.strafV = v; ev.push({ e: 'straf', p: off, k: S.straf }); }
@@ -119,7 +119,7 @@ function vaelg(S, p, niv, rng) {
     const naer = S.hand[off].length;
     c = lov.map(k => {
       const f = farve(k), v = vaerdi(k); let s = rng() * .4;
-      if (f < 4) { s += 3 + antal[f] * .45; if (v > 9) s += naer <= 2 ? 5 : niv === 2 ? .6 : 1; else s += v * .07; if (niv === 2) s += Math.min(3, S.mangler[off][f]) * (naer < 4 ? 1.2 : .3); if (R.byt && v === 7) s += truet < h.length - 1 ? 6 : -4; if (R.byt && v === 0) s += S.hand[naeste(S, p, -1)].length < h.length - 1 ? 4 : -3; if (v === 11 && S.hand[naeste(S, p, -1)].length <= 2 && naer > 2) s -= 4; }
+      if (f < 4) { s += 3 + antal[f] * .45; if (v > 9 && (v !== 11 || S.n > 2)) s += naer <= 2 ? 5 : niv === 2 ? .6 : 1; else s += v * .07; if (niv === 2) s += Math.min(3, S.mangler[off][f]) * (naer < 4 ? 1.2 : .3); if (R.byt && v === 7) s += truet < h.length - 1 ? 6 : -4; if (R.byt && v === 0) s += S.hand[naeste(S, p, -1)].length < h.length - 1 ? 4 : -3; if (v === 11 && S.hand[naeste(S, p, -1)].length <= 2 && naer > 2) s -= 4; }
       else { s += v === 14 ? (naer <= 2 ? 8 : 0) : (naer <= 2 ? 2 : .5); if (h.length <= 2) s += 3; if (truet <= 2) s += 2; }
       if (R.ens && v < 13) s += (h.filter(x => vaerdi(x) === v).length - 1) * 1.600; // flere ens på én gang
       return [s, k];
