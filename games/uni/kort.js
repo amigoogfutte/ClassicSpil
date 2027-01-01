@@ -62,8 +62,22 @@ function goeg() { // gøgen lægger sine æg i en andens rede
   return `<path d="M50 30C64 30 72 41 72 55C73 74 78 82 78 98H22C22 82 27 74 28 55C28 41 36 30 50 30Z" fill="#8c98a8"/><path d="M50 62C61 62 66 72 68 98H32C34 72 39 62 50 62Z" fill="#eef1f4"/><path d="M39 73Q50 78 61 73M36 81Q50 87 64 81M35 89Q50 95 65 89" fill="none" stroke="#6d7887" stroke-width="2.600" stroke-linecap="round"/><circle cx="40" cy="48" r="6" fill="${F[1].bund}"/><circle cx="60" cy="48" r="6" fill="${F[1].bund}"/>${oje(40.500, 48, 3.700)}${oje(59.500, 48, 3.700)}<path d="M45 53Q50 50 55 53L50 62Z" fill="#3a434e"/>` +
     [0, 1, 2, 3].map(i => aeg(26 + i * 16, 103 + (i % 3 ? -2 : 1), [-14, -4, 5, 14][i], F[i].bund, 'rgba(255,255,255,.75)', .82)).join('') + rede(107);
 }
-let nr = 0;
+let nr = 0, saet = 'fugle';
+/* De enkle kort: ingen dyr, kun farven og en stor firkant med tallet eller tegnet. */
+const TRYK = ['#b3211f', '#8f6200', '#1b6a31', '#124f93'];
+const flise = (x, y, s, f) => `<rect x="${x}" y="${y}" width="${s}" height="${s}" rx="${s * .2}" fill="${F[f].bund}"/><g transform="translate(${x + s / 2} ${y + s / 2}) scale(${s / 30})" color="${f === 1 ? BLAEK : HVID}">${MAERKE[f]}</g>`;
+function enkel(c) {
+  const f = farve(c), v = vaerdi(c), k = F[f], blaek = f === 1 ? BLAEK : HVID, t = f < 4 ? TRYK[f] : NAT, streg = v === 6 || v === 9; let hj, ind;
+  if (v < 10) { hj = tal(v, 22, 39, 40, blaek); ind = tal(v, 50, streg ? 112 : 118, 76, t) + (streg ? `<path d="M33 121.500H67" stroke="${t}" stroke-width="5.500" stroke-linecap="round"/>` : ''); }
+  else if (v === 10) { hj = `<g transform="translate(23 25) scale(1.12)" color="${blaek}">${IKON[10]}</g>`; ind = `<circle cx="50" cy="91" r="24" fill="none" stroke="${t}" stroke-width="10.500"/><path d="M34 107L66 75" stroke="${t}" stroke-width="10.500"/>`; }
+  else if (v === 11) { hj = `<g transform="translate(23 25) scale(1.05)" color="${blaek}">${IKON[11]}</g>`; ind = `<g transform="translate(50 91) scale(2.450)" color="${t}">${IKON[11]}</g>`; }
+  else if (v === 12) { hj = tal('+2', 28, 37, 34, blaek, 'letter-spacing="-1.500"'); ind = tal('+2', 49, 110, 56, t, 'letter-spacing="-2.500"'); }
+  else if (v === 13) { hj = `<g transform="translate(23 25) scale(1.12)">${IKON[13]}</g>`; ind = flise(19, 60, 29, 0) + flise(52, 60, 29, 1) + flise(19, 93, 29, 2) + flise(52, 93, 29, 3); }
+  else { hj = tal('+4', 28, 37, 34, blaek, 'letter-spacing="-1.500"'); ind = tal('+4', 49, 100, 52, t, 'letter-spacing="-2.500"') + [0, 1, 2, 3].map(i => flise(18.500 + i * 16.300, 108, 14, i)).join(''); }
+  return `<svg viewBox="0 0 100 143" aria-hidden="true"><rect width="100" height="143" rx="11" fill="${HVID}"/><rect x="3.500" y="3.500" width="93" height="136" rx="8" fill="${f < 4 ? k.bund : NAT}"/><rect x="11" y="55" width="78" height="78" rx="13" fill="${f < 4 ? k.moerk : '#1f1433'}"/><rect x="11" y="52" width="78" height="78" rx="13" fill="${HVID}"/>${hj}${f < 4 ? `<g transform="translate(${v === 12 ? 61 : v > 9 ? 53 : 48} 26) scale(.9)" color="${blaek}">${MAERKE[f]}</g>` : ''}${ind}</svg>`;
+}
 function forside(c) {
+  if (saet === 'enkle') return enkel(c);
   const id = 'kk' + (++nr);
   const f = farve(c), v = vaerdi(c), k = F[f], blaek = f === 1 ? BLAEK : HVID;
   const bund = f < 4 ? k.bund : NAT, kant = f < 4 ? k.moerk : '#1f1433'; let inde;
@@ -93,7 +107,25 @@ const HUER = [
   { f: '#e6b91e', h: c => `<path d="M26 25C26 10 38 4 50 4C62 4 74 10 74 25Z" fill="${c}"/><path d="M12 32Q50 14 88 32Q80 37 50 30Q20 37 12 32Z" fill="#c2950c"/><path d="M50 5V22" stroke="#c2950c" stroke-width="3"/>` }
 ];
 const spurv = i => { const h = HUER[i % HUER.length]; return `<svg class="sp" viewBox="0 -12 100 124" aria-hidden="true"><path d="M50 24C70 24 84 41 85 64C87 91 72 106 50 106C28 106 13 91 15 64C16 41 30 24 50 24Z" fill="#a58a72"/><path d="M50 26C64 26 74 34 78 46C70 42 60 42 50 42C40 42 30 42 22 46C26 34 36 26 50 26Z" fill="#7d8790"/><path d="M50 44C70 44 78 54 77 66C74 78 62 82 50 82C38 82 26 78 23 66C22 54 30 44 50 44Z" fill="#efe6d8"/><path d="M22 62C14 78 18 96 30 102C30 88 28 74 22 62ZM78 62C86 78 82 96 70 102C70 88 72 74 78 62Z" fill="#7b5334"/><path d="M50 62C58 62 62 68 60 76C57 86 43 86 40 76C38 68 42 62 50 62Z" fill="#2c2622"/><ellipse cx="50" cy="92" rx="20" ry="12" fill="#efe6d8"/>${oje(36, 54, 4.600)}${oje(64, 54, 4.600)}<path class="nb" d="M43 59Q50 54 57 59L50 69Z" fill="#e2a33a"/><path d="M40 105V111M60 105V111" stroke="#6d4a2c" stroke-width="4" stroke-linecap="round"/><g transform="translate(0 4)">${h.h(h.f)}</g></svg>`; };
-const VNAVN = { 10: 'katten', 11: 'vejrhanen', 12: 'to æg', 13: 'påfuglen', 14: 'gøgen' };
-const navn = c => { const f = farve(c), v = vaerdi(c); const af = ['røde', 'gule', 'grønne', 'blå'][f]; return f === 4 ? VNAVN[v] : v < 10 ? F[f].navn + ' ' + v : v === 12 ? `to ${af} æg` : `den ${af} ${v === 10 ? 'kat' : 'vejrhane'}`; };
-G.UniKort = { F, FUGL, MAERKE, BLAEK, HVID, NAT, forside, BAG, spurv, HUER, navn, VNAVN, aeg, rede, FIRKANT };
+/* Teksterne følger de kort, man har valgt, så der ikke står "katten", når der ikke er en kat på kortet.
+   du er "du" eller et navn, dig er "dig" eller et navn. */
+const ORD = {
+  fugle: {
+    navn: (f, v) => { const af = ['røde', 'gule', 'grønne', 'blå'][f]; return v === 13 ? 'påfuglen' : v === 14 ? 'gøgen' : v === 12 ? `to ${af} æg` : `den ${af} ${v === 10 ? 'kat' : 'vejrhane'}`; },
+    et: { 10: 'en kat', 11: 'en vejrhane', 12: 'to æg', 14: 'en gøg' }, oven: () => 'æg', plus4: 'Gøgen',
+    spring: (du, dig) => `Katten skræmmer ${dig}, og turen går videre`, vend2: du => `Vinden vender tilbage, og ${du} springes over`, vend: 'Vinden vender. Nu går turen den anden vej',
+    regler: [['Katten', 'Den næste bliver skræmt væk og springes over.'], ['Vejrhanen', 'Vinden vender, og turen går den anden vej. Er I kun to, får du en tur til.'], ['To æg', 'Den næste trækker 2 kort og springes over.'], ['Påfuglen', 'Kan lægges på alt. Du vælger farven.'], ['Gøgen', 'Du vælger farven, og den næste trækker 4 kort og springes over.']],
+    point: 'katten, vejrhanen og to æg tæller 20, og påfuglen og gøgen tæller 50', stabl: ['Læg æg ovenpå', 'To æg kan lægges på to æg, og en gøg på en gøg. Den, der ikke kan lægge mere på, trækker det hele.'], frit: 'Gøgen må altid lægges'
+  },
+  enkle: {
+    navn: (f, v) => v === 13 ? 'et farvekort' : v === 14 ? 'en +4' : v === 12 ? `en ${F[f].navn} +2` : `et ${['rødt', 'gult', 'grønt', 'blåt'][f]} ${v === 10 ? 'stopkort' : 'vendekort'}`,
+    et: { 10: 'et stopkort', 11: 'et vendekort', 12: 'en +2', 14: 'en +4' }, oven: v => v === 12 ? 'en +2' : 'en +4', plus4: '+4',
+    spring: du => `Stop! ${du[0].toUpperCase() + du.slice(1)} springes over`, vend2: du => `Turen vender, og ${du} springes over`, vend: 'Nu går turen den anden vej',
+    regler: [['Stopkortet', 'Den næste springes over.'], ['Vendekortet', 'Turen går den anden vej. Er I kun to, får du en tur til.'], ['+2', 'Den næste trækker 2 kort og springes over.'], ['Farvekortet', 'Kan lægges på alt. Du vælger farven.'], ['+4', 'Du vælger farven, og den næste trækker 4 kort og springes over.']],
+    point: 'stopkort, vendekort og +2 tæller 20, og farvekort og +4 tæller 50', stabl: ['Læg +2 og +4 ovenpå', 'En +2 kan lægges på en +2, og en +4 på en +4. Den, der ikke kan lægge mere på, trækker det hele.'], frit: '+4 må altid lægges'
+  }
+};
+const navn = c => { const f = farve(c), v = vaerdi(c); return v < 10 ? F[f].navn + ' ' + v : ORD[saet].navn(f, v); };
+const medSaet = (s, g) => { const f = saet; saet = s; try { return g(); } finally { saet = f; } };
+G.UniKort = { F, FUGL, MAERKE, BLAEK, HVID, NAT, forside, BAG, spurv, HUER, navn, aeg, rede, FIRKANT, medSaet, get ord() { return ORD[saet]; }, get saet() { return saet; }, set saet(s) { saet = ORD[s] ? s : 'fugle'; } };
 })(typeof window === 'undefined' ? globalThis : window);
